@@ -1,0 +1,13 @@
+{
+  "appId": "se.mpai.afterglow",
+  "appName": "AFTERGLOW",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#000000",
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile"
+  }
+}
