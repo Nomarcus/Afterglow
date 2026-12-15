@@ -1,40 +1,46 @@
-# AFTERGLOW – iOS build on Codemagic → TestFlight
-# Before the first build (once):
-#  1. App Store Connect: create the app (bundle ID se.mpai.afterglow) and copy its Apple ID (a number) into APP_STORE_APPLE_ID below.
-#  2. Codemagic: Team settings → Integrations → Developer Portal: add your App Store Connect API key.
-#     Write the name you give the key where it says APP_STORE_CONNECT_KEY_NAME below.
-#  3. Codemagic: Code signing identities → iOS certificates: generate or upload an Apple Distribution certificate
-#     (Codemagic can then fetch the App Store profile for se.mpai.afterglow automatically).
+# Run manually on the reviewed main commit. Upload the normal App Store IPA
+# for internal testing. No automatic external beta review or production submission.
 workflows:
   ios-testflight:
     name: AFTERGLOW iOS → TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: APP_STORE_CONNECT_KEY_NAME
+      app_store_connect: Codemagic
     environment:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: se.mpai.afterglow
       vars:
-        APP_STORE_APPLE_ID: 0000000000
         XCODE_PROJECT: "ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
       node: 24
       xcode: latest
     scripts:
-      - name: Install npm packages
-        script: npm ci
-      - name: Copy the game into the iOS project
-        script: npx cap sync ios
-      - name: Set up code signing
-        script: xcode-project use-profiles --project "$XCODE_PROJECT"
-      - name: Next build number
+      - name: Install and verify the offline game
         script: |
-          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
-          cd ios/App && agvtool new-version -all $((LATEST + 1))
-      - name: Build ipa
-        script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+          set -eu
+          npm ci
+          npm run sync
+          npm test
+          plutil -lint ios/App/App/Info.plist ios/App/App/PrivacyInfo.xcprivacy
+      - name: Set build number and sign
+        script: |
+          set -eu
+          # Each build in the project has its own number, including retries.
+          : "${PROJECT_BUILD_NUMBER:?Codemagic project build number is missing}"
+          (cd ios/App && agvtool new-version -all "$PROJECT_BUILD_NUMBER")
+          xcode-project use-profiles
+      - name: Archive and export
+        script: |
+          set -eu
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+          set -- build/ios/ipa/*.ipa
+          test "$#" -eq 1 && test -s "$1" || exit 1
+          unzip -p "$1" 'Payload/*.app/Info.plist' > "$TMPDIR/afterglow-export.plist"
+          plist="$TMPDIR/afterglow-export.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = se.mpai.afterglow
+          test "$(plutil -extract CFBundleVersion raw "$plist")" = "$PROJECT_BUILD_NUMBER"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
@@ -42,5 +48,5 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false
         submit_to_app_store: false

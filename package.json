@@ -4,7 +4,8 @@
   "private": true,
   "description": "AFTERGLOW – rhythm game, iOS app (Capacitor)",
   "scripts": {
-    "sync": "npx cap sync ios"
+    "sync": "npx cap sync ios",
+    "test": "node --test tests/ios.mjs"
   },
   "dependencies": {
     "@capacitor/core": "9.2.0",

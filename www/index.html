@@ -159,6 +159,34 @@ body.carding #combo{opacity:0}#combo{transition:opacity .3s}
 .big.alt{display:grid;place-items:center;line-height:1.05;font-size:17px;padding:9px 18px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.75);box-shadow:0 0 18px rgba(255,61,154,.35)}.big.alt small{font-size:10px;font-weight:600;letter-spacing:.1em;opacity:.85}
 .big{padding:12px 54px;min-height:54px;font-size:22px;font-weight:700;letter-spacing:.12em;border-radius:30px;background:linear-gradient(90deg,var(--pink),var(--vio));box-shadow:0 0 28px rgba(255,61,154,.6)}
 .big:active{transform:scale(.97)}
+/* Reserve space for the level list and keep menu scrolling separate from steering. */
+#menu,.scr,#songs,#privacy{touch-action:pan-y}
+#menu{gap:clamp(7px,1.1vh,12px);padding-block:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 8px)}
+#menu>*{flex-shrink:0}
+#menu #songs{flex:0 1 auto;min-height:110px;max-height:34vh;overflow-y:auto;padding:3px 4px;scrollbar-width:none}
+#menu #songs:not(.scroll){min-height:62px}
+#menu .logo{font-size:clamp(30px,11vw,46px)}
+#menu .sub{font-size:15px;line-height:1.32}
+#menu #balls{gap:clamp(3px,1.6vw,10px)}
+#openPrivacy{font-size:14px;min-height:44px;padding:0 16px;text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 5px #16031b}
+#privacy{width:min(90vw,390px);max-height:calc(95vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:20px;background:#21112d;color:white;padding:0 20px 12px;line-height:1.45;overscroll-behavior:contain}
+#privacy::backdrop{background:rgba(12,5,21,.78)}
+#privacy form{display:flex;justify-content:flex-end;position:sticky;top:0;background:#21112d;padding-top:8px}
+#privacy h2{margin:0;font-size:23px}
+#privacy h3{margin:16px 0 0;color:#ffcae5;font-size:17px}
+#privacy p{margin:6px 0 12px;font-size:15px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#privacy .btn2{min-height:44px;padding:6px 18px;font-size:15px}
+@media(max-width:380px),(max-height:740px){
+ #menu{gap:7px;padding-inline:12px}
+ #menu .logo{font-size:9.6vw}
+ #menu .sub{font-size:14px}
+ #menu .seg button{padding-inline:10px}
+ #menu #balls button{min-width:50px;padding:0}
+ #menu #balls span{width:38px;height:38px}
+ #menu #worlds button{min-width:43px}
+ #menu #worlds span{width:40px;height:30px}
+ #menu .playrow .big{padding-inline:16px}
+}
 </style>
 <section id="menu" class="scr hide">
  <h1 class="logo">AFTERGLOW</h1>
@@ -172,7 +200,20 @@ body.carding #combo{opacity:0}#combo{transition:opacity .3s}
  <div class="lbl">STEERING SENSITIVITY</div>
  <div class="seg glass" id="sens"><button data-k="0">Low</button><button data-k="1">Normal</button><button data-k="2">High</button><button data-k="3">Max</button></div>
  <div class="playrow"><button id="play" class="big">PLAY</button><button id="endless" class="big alt">ENDLESS ∞<small id="endBest"></small></button></div>
+ <button type="button" id="openPrivacy" aria-haspopup="dialog">Privacy &amp; support</button>
 </section>
+<dialog id="privacy" aria-labelledby="privacy-title">
+ <form method="dialog"><button class="btn2 p" autofocus>Close</button></form>
+<h2 id="privacy-title">Privacy policy</h2>
+<p>AFTERGLOW by Marcus Petersson (MPAI) runs offline. You can play without an account. There are no ads, trackers or analytics.</p>
+<h3>What stays on your device</h3>
+<p>The game saves your level progress, attempts, scores and control preferences on this device. These let you return to your chosen level and keep your personal bests. The game sends none of this information to MPAI or other parties.</p>
+<h3>Removing your saves</h3>
+<p>Deleting the app from your iPhone removes its local saves and settings. Offloading the app keeps them. There is no game account or server copy from which MPAI can restore a save.</p>
+<h3>Support</h3>
+<p>If you choose to email marcus.mpai@gmail.com, your email address and message reach MPAI so we can respond. The game does not automatically attach gameplay data.</p>
+<p>Updated 15 December 2026</p>
+</dialog>
 
 <style>
 #res .glass{width:100%;max-width:330px;padding:20px 22px;text-align:center}
@@ -213,6 +254,7 @@ body.carding #combo{opacity:0}#combo{transition:opacity .3s}
 <script>
 {
 const $=s=>document.querySelector(s);
+$('#openPrivacy').onclick=()=>{const dialog=$('#privacy');dialog.showModal();dialog.scrollTop=0;};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const SET={style:'chip',voices:true,song:0,ball:0,world:null};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('aglow_set')||'{}'));}catch(e){}
@@ -1632,7 +1674,10 @@ const GCARD={steer:['STEER','Drag with your RIGHT thumb to move the ball. Land o
  snake:['SNAKE BRIDGE','The bridge winds out and back. Follow the curve and HOLD.','hold'],
  offbeat:['OFFBEAT','The tiles skip around the beat. Land with the melody, not the kick.','drag'],
  dualoff:['TWIN OFFBEAT','Two balls on a syncopated rhythm. Mirror your thumbs and feel the groove.','two']};
-function gCard(k){const c=GCARD[k];if(!c)return;const e=$('#gcard');e.querySelector('b').textContent=c[0];e.querySelector('p').textContent=c[1];e.querySelector('.anim').className='anim a-'+c[2];
+function gCard(k){const c=GCARD[k];if(!c)return;const e=$('#gcard');e.querySelector('b').textContent=c[0];
+  const text=SET.lefty ? c[1].replace(/(LEFT|RIGHT|left|right)(?= thumb)/g,side=>({LEFT:'RIGHT',RIGHT:'LEFT',left:'right',right:'left'})[side]) : c[1];
+  e.querySelector('p').textContent=text;
+  e.querySelector('.anim').style.transform=SET.lefty?'scaleX(-1)':'';e.querySelector('.anim').className='anim a-'+c[2];
   e.classList.remove('hide');document.body.classList.add('carding');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');clearTimeout(gCard.tm);gCard.tm=setTimeout(()=>{e.classList.add('hide');document.body.classList.remove('carding');},Math.max(3600,E.bar*2.2*1000));}
 // symmetriska dirigentmönster i fem filer (-2..2); varannan takt speglas. P4D: högra kulans filer (1..2)
 const P4=[[-1,1,-1,1],[-2,-1,1,2],[-1,0,1,0],[0,-1,0,1],[-2,0,2,0],[-1,-2,1,2],[2,1,-1,-2],[-2,2,-2,2]],P4D=[[1,2,1,2],[2,1,2,1],[1,1,2,2],[2,2,1,1],[1,2,2,1]];
@@ -2098,8 +2143,12 @@ $('#quit').onclick=()=>{G.paused=false;G.on=false;ctx.resume().catch(()=>{});eng
 function renderWorlds(){$('#worlds').innerHTML=WORLD_ORDER.map(k=>'<button data-w="'+k+'" aria-pressed="'+(k===SET.world)+'"><span style="background:'+WORLDS[k].css+'"></span>'+WORLDS[k].name+'</button>').join('');}
 $('#worlds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET.world=b.dataset.w;const cur=SONGS[SET.song];if(SET.world!=='glass'&&(!cur||cur.w!==SET.world||cur.ninja))SET.song=SONGS.findIndex(S=>S.w===SET.world&&!S.ninja);saveSet();renderWorlds();renderSongs();buildLevel(menuSong());demoT0=performance.now()/1000;engStart('menu',.15);});
 function renderSongs(){const GLw=SET.world==='glass';for(const b of document.querySelectorAll('#sens button'))b.setAttribute('aria-pressed',+b.dataset.k===(SET.sens==null?1:SET.sens));$('#hand').style.display=GLw?'':'none';for(const b of document.querySelectorAll('#hand button'))b.setAttribute('aria-pressed',String(+b.dataset.h===(SET.lefty?1:0)));
-  $('#endless').firstChild.textContent=GLw?'PRACTICE ':'ENDLESS ∞';$('#subT').textContent=GLw?'Right thumb steers. Left thumb taps to dash and holds to swell. Portals split you into two balls – one per thumb.':'Drag left and right. Smash the glass on the beat, fill GLOW and unleash AfterGlow when you choose.';
-  if(GLw){$('#songs').innerHTML=GLEVELS.map((L,i)=>{const P=GPROG[L.name]||{},b=SONGS.find(x=>x.name===L.base)||{};const lk=nmLocked(i);return (GCHAP[L.lvl]?'<div class="chap'+(L.nm?' nm':'')+'">'+GCHAP[L.lvl]+'</div>':'')+'<button class="song glass'+(L.tut?' tut':'')+(L.nm?' nmare':'')+(lk?' locked':'')+'" data-g="'+i+'" aria-pressed="'+(i===(SET.glevel||0))+'"><span class="dot" style="background:'+(L.tut?'linear-gradient(135deg,#fff,#7fe3ff)':(b.col||'#fff'))+'"></span><span><b>'+(L.tut?'Tutorial':i+'. '+L.name)+'</b><small>'+(lk?'🔒 Clear level 30 to unlock':L.tut?'Learn steer, dash, hold and split':GDIFF[L.diff]+' · '+(L.bpm||b.bpm||100)+' bpm'+(P.att?' · '+P.att+' tries':''))+'</small></span><span class="best">'+(P.done?'<b style="display:inline;color:#7fe3ff">✓</b> ':'')+(L.tut?'':(P.best||0)+'%')+'</span></button>';}).join('');$('#styles').style.display='none';$('#endBest').textContent='CHECKPOINTS';$('#songs').classList.add('scroll');const sel=$('#songs').querySelector('[aria-pressed=true]');if(sel&&sel.scrollIntoView)sel.scrollIntoView({block:'nearest'});return;}
+  $('#endless').firstChild.textContent=GLw?'PRACTICE ':'ENDLESS ∞';$('#subT').textContent=GLw?((SET.lefty?'Left thumb steers. Right':'Right thumb steers. Left')+' thumb taps to dash and holds to swell. Portals split you into two balls – one per thumb.'):'Drag left and right. Smash the glass on the beat, fill GLOW and unleash AfterGlow when you choose.';
+  if(GLw){$('#songs').innerHTML=GLEVELS.map((L,i)=>{const P=GPROG[L.name]||{},b=SONGS.find(x=>x.name===L.base)||{};const lk=nmLocked(i);return (GCHAP[L.lvl]?'<div class="chap'+(L.nm?' nm':'')+'">'+GCHAP[L.lvl]+'</div>':'')+'<button class="song glass'+(L.tut?' tut':'')+(L.nm?' nmare':'')+(lk?' locked':'')+'" data-g="'+i+'" aria-pressed="'+(i===(SET.glevel||0))+'"><span class="dot" style="background:'+(L.tut?'linear-gradient(135deg,#fff,#7fe3ff)':(b.col||'#fff'))+'"></span><span><b>'+(L.tut?'Tutorial':i+'. '+L.name)+'</b><small>'+(lk?'🔒 Clear level 30 to unlock':L.tut?'Learn steer, dash, hold and split':GDIFF[L.diff]+' · '+(L.bpm||b.bpm||100)+' bpm'+(P.att?' · '+P.att+' tries':''))+'</small></span><span class="best">'+(P.done?'<b style="display:inline;color:#7fe3ff">✓</b> ':'')+(L.tut?'':(P.best||0)+'%')+'</span></button>';}).join('');$('#styles').style.display='none';$('#endBest').textContent='CHECKPOINTS';$('#songs').classList.add('scroll');const list=$('#songs'),sel=list.querySelector('[aria-pressed=true]');
+    if(sel){const row=sel.getBoundingClientRect(),box=list.getBoundingClientRect();
+      if(row.top<box.top)list.scrollTop+=row.top-box.top-4;
+      else if(row.bottom>box.bottom)list.scrollTop+=row.bottom-box.bottom+4;}
+    return;}
   $('#songs').classList.remove('scroll');
   const sk=SET.world==='skate',eb=BEST['ENDLESS '+SET.world];$('#endBest').textContent=eb?'BEST '+eb.score:'FASTER & FASTER';for(const q of['#balls','#styles'])$(q).style.display=sk?'none':'';document.querySelector('#menu .lbl').textContent=sk?'SKATE PUNK · INLINE SKATER':'BALL';
   $('#songs').innerHTML=SONGS.map((S,i)=>{if(S.ninja||S.w!==SET.world)return '';const b=BEST[S.name];return '<button class="song glass" data-i="'+i+'" aria-pressed="'+(i===SET.song)+'"><span class="dot" style="background:'+S.col+'"></span><span><b>'+S.name+'</b><small>'+(S.punk?S.bpm*2:S.bpm)+' bpm · '+['Easy','Medium','Hard','Expert'][S.hard]+(S.boss?' · <i style="font-style:normal;color:#ffb36b;font-weight:800">BOSS</i>':'')+'</small></span><span class="best">'+(b?(b.rank?'<b style="display:inline;font-size:16px;font-weight:800;margin-right:5px">'+b.rank+'</b>':'')+b.acc+'% '+'★'.repeat(b.st):'')+'</span></button>';}).join('');}
@@ -2224,7 +2273,7 @@ function loop(){
   comp.render();
 }
 buildLevel(menuSong());requestAnimationFrame(loop);
-$('#load').remove();$('#menu').classList.remove('hide');
+$('#load').remove();$('#menu').classList.remove('hide');renderSongs();
 }
 </script>
 </body>
