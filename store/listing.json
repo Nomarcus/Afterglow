@@ -1,0 +1,23 @@
+{
+  "en-US": {
+    "name": "Afterglow: Glass Rhythm",
+    "subtitle": "Two thumbs, 35 levels",
+    "promotionalText": "Your next note is a glass tile. Catch it on the beat, dash through gold walls and steer two balls at once when the track splits.",
+    "keywords": "music,arcade,beat,runner,tiles,ball,reflex,melody,neon,endless,offline,techno,tempo,challenge",
+    "description": "Each glass tile plays a note. Land on the right ones and hear the melody come together. Miss a turn and you’ll know exactly which beat to try again.\n\nStart with one thumb on the ball. Use the other to dash through gold walls and hold long notes across glass bridges. Then a portal splits the ball in two. Can you follow both paths at once?\n\n• Learn the controls in a guided tutorial.\n• Take on 35 levels across four chapters. Clear level 30 to unlock five Nightmare levels.\n• Use Practice checkpoints to rehearse a tricky section before trying the full run.\n• Visit Sunset, Paradise, Beach, Midnight and Aurora, or see how long you can keep up in Endless.\n• Swap hands, choose a ball and adjust steering sensitivity.\n\nPlay offline. No ads, no account and no in-app purchases. Progress stays on your device.",
+    "betaDescription": "AFTERGLOW is an offline rhythm game. Steer across glass tiles, dash through walls, sustain notes and control two balls when the track splits.",
+    "whatToTest": "Start with Glass → Tutorial → Play. Check audio timing, two-thumb input and the Pause button. Switch hands and try Practice. Leave the app, return and resume. Check that progress and settings survive a restart, then try Endless in Aurora. Please report your iPhone model and iOS version if you encounter a problem."
+  },
+  "sv": {
+    "name": "Afterglow: Glass Rhythm",
+    "subtitle": "Två tummar och 35 rytmbanor",
+    "promotionalText": "Varje glasplatta ger en ton. Följ takten, slå igenom gyllene väggar och styr två bollar samtidigt när banan delar sig.",
+    "keywords": "musik,arkad,rytm,tempo,spel,boll,melodi,reflexer,glas,neon,offline,utmaning,takt,techno",
+    "description": "Varje landning på en glasplatta spelar en ton. Träffa rätt i takten så växer melodin fram, platta för platta.\n\nStyr bollen med ena tummen. Tryck med den andra för att ta dig igenom gyllene väggar, eller håll kvar för att låta en ton klinga över en glasbro. När du rullar genom en portal delas bollen i två. Nu har du en bana under varje tumme.\n\n• Lär dig rörelserna i en guidad introduktion.\n• Spela 35 banor i fyra kapitel. Klara bana 30 för att låsa upp fem Nightmare-banor.\n• Öva på svåra partier från kontrollpunkter i Practice och försök sedan klara hela banan i Play.\n• Utforska Sunset, Paradise, Beach, Midnight och Aurora eller se hur länge du hänger med i Endless.\n• Välj boll, byt styrhand och anpassa känsligheten.\n\nDu kan spela utan internet. Spelet har engelsk text och saknar reklam, kontokrav och köp i appen. Dina resultat sparas på din enhet.",
+    "betaDescription": "AFTERGLOW är ett rytmspel där du styr en boll över glasplattor, håller ut toner på broar och följer två spår samtidigt. Spelet har engelsk text.",
+    "whatToTest": "Välj Glass → Tutorial → Play. Testa ljudet, båda tummarna, paus och vänsterhänt läge. Prova Practice och byt till en annan app mitt i banan. Kontrollera att spelet går att fortsätta, att framsteg sparas vid omstart och att Endless fungerar i Aurora. Ange gärna iPhone-modell och iOS-version vid problem."
+  },
+  "supportUrl": "https://github.com/Nomarcus/Afterglow/blob/main/store/support.md",
+  "privacyPolicyUrl": "https://github.com/Nomarcus/Afterglow/blob/main/store/privacy.md",
+  "reviewNotes": "No sign-in or purchase is required. Select Glass, then Tutorial and Play. With the default controls, drag on the right to steer and tap or hold on the left. The tutorial includes a two-thumb split. Practice provides checkpoints. For Endless, choose a world such as Aurora. The privacy policy is available offline from Privacy & support at the bottom of the main menu."
+}

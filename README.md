@@ -1,34 +1,34 @@
-# AFTERGLOW – iOS-app
+# AFTERGLOW för iPhone
 
-Rytmspelet AFTERGLOW paketerat som iPhone-app med Capacitor 9. Allt ligger i appen: three.js, typsnitt och ljud. Inget hämtas från nätet.
+Ett rytmspel för iOS 16 och senare. Spelet körs lokalt i Capacitor 9 med Three.js, egna ljud och medföljande typsnitt. iPhone i stående läge är den enda enhetsfamiljen i projektet.
 
-## Innehåll
+[Support](store/support.md) · [Privacy policy](store/privacy.md) · [Butikstexter](store/listing.json) · [Skärmbilder](store/screenshots)
 
-| Mapp/fil | Vad |
-| --- | --- |
-| `www/` | Spelet (index.html + lib/ + fonts/). Byggs från källfilen `src/game.html` i spelprojektet. |
-| `ios/` | Xcode-projektet (Swift Package Manager, ingen CocoaPods). Bara iPhone, bara stående läge, dold statusrad. |
-| `capacitor.config.json` | App-ID `se.mpai.afterglow`, namn AFTERGLOW, svart bakgrund, ingen scroll/zoom. |
-| `codemagic.yaml` | Bygger med senaste Xcode och Node 24 och laddar upp till TestFlight. |
-| `store/` | App-ikon (1024 px), integritetspolicy (privacy.html) och App Store-skärmbilder. |
+## Bygg och testa
 
-## Bygga
+Använd Node 24 och Xcode 27 eller senare på en Mac. Spelets leveransversion finns i `www/`. Kör följande från projektets rot.
 
-Codemagic sköter bygget (se kommentarerna överst i `codemagic.yaml`). Lokalt på en Mac:
-
-```
+```sh
 npm ci
-npx cap sync ios
+npm run sync
+npm test
 npx cap open ios
 ```
 
-Capacitor 9 kräver Node 24 och Xcode 27 eller senare.
+Testerna läser de synkade filerna i iOS-projektet. Kör synkningen igen när spelet har ändrats. Behåll licenserna i `www/NOTICES.txt` och integritetsinformationen i menyn när en ny spelversion läggs in.
 
-## Uppdatera spelet
+GitHub Actions kan bygga Release för simulatorn via **iPhone simulator check**. Kontrollera startbilden i artefakten `iphone-launch`. Simulatorbygget saknar distributionssignering och skickas inte till Apple.
 
-Byt ut innehållet i `www/` mot den nya builden, kör `npx cap sync ios` och starta ett nytt bygge. Byggnumret räknas upp automatiskt; ändra `MARKETING_VERSION` i Xcode-projektet när du släpper en ny version (1.0 → 1.1).
+## TestFlight
 
-## Native-delar
+Använd samma explicita ID `se.mpai.afterglow` i Apple Developer, App Store Connect, Xcode, Capacitor och Codemagic. Koppla distributionscertifikatet och en giltig App Store-profil för just det ID:t till Codemagic. Integrationen behöver heta `Codemagic`.
 
-- `AppDelegate.swift` sätter ljudsessionen till `.playback`, så musiken hörs även när tyst-knappen är på.
-- `Info.plist`: stående läge, helskärm, dold statusrad, `ITSAppUsesNonExemptEncryption = NO` (ingen exportfråga vid varje bygge), kategori Music Games.
+Kör arbetsflödet `ios-testflight` manuellt på den kontrollerade versionen av `main`. Det använder Codemagics projektnummer som byggnummer. Om projektet flyttas eller byggen redan har laddats upp från en annan källa behöver nästa nummer vara högre än tidigare uppladdningar för samma version.
+
+Arbetsflödet laddar upp ett vanligt App Store-paket för intern testning utan automatisk beta- eller App Store-granskning. Kontrollera bearbetningen i TestFlight och prova på en fysisk iPhone innan appen skickas för granskning.
+
+## Kontroller inför släpp
+
+- Kontrollera start, menyer, styrning, båda tummarna och ljud på en fysisk iPhone. Prova även avbrott, återupptagning och sparade framsteg.
+- Kontrollera att skärmbilder, butikstexter och den engelska integritetspolicyn motsvarar versionen som testats.
+- Versionsnummer anges med `MARKETING_VERSION` i Xcode. Kontrollera deklarationerna för integritet, innehåll och kryptering inför varje släpp.
