@@ -89,3 +89,25 @@ test('handedness matches the game input and tutorial instructions', () => {
     assert.ok(message.textContent.includes((lefty?'RIGHT':'LEFT')+' thumb steers the left ball'));
   }
 });
+
+test('three stars per adventure level and 15 hand-built challenges', () => {
+  const source = game.slice(game.indexOf('const GDEF='), game.indexOf('let GPROG='));
+  const rng = game.match(/^function rng\(seed\).*$/m)[0];
+  const {levels,challenges,diffs,worlds,bosses} = runInNewContext(
+    rng+'\n'+source+'\n({levels:GLEVELS,challenges:CLEVELS,diffs:CDIFF,worlds:CWORLDS,bosses:GBOSS})', {}, {timeout:3000});
+  const songs = new Set([...game.slice(game.indexOf('const SONGS='), game.indexOf('{const SW=')).matchAll(/{name:'([^']+)'/g)].map(m=>m[1]));
+  for (const level of levels.slice(1)) {
+    const holders = level.script.filter(([kind,bars]) => (kind==='fork'||kind==='launch') && bars>=2).length;
+    assert.ok(holders>=3, level.name+' has '+holders+' star sections');
+  }
+  assert.deepEqual([...bosses].map(i=>levels[i].boss), [1,1,1,1]);
+  assert.equal(challenges.length, 15);
+  for (const world of worlds) assert.equal(challenges.filter(c=>c.w===world).length, 3, world);
+  for (const c of challenges) {
+    assert.ok(songs.has(c.base), c.base);
+    assert.ok(diffs[c.label], c.label);
+    assert.ok(c.bpm>0 && c.script.length>0);
+    for (const [kind,bars] of c.script) assert.ok(kind && Number.isInteger(bars) && bars>0, c.name);
+    assert.ok(c.script.filter(([kind]) => kind==='fork'||kind==='launch').length>=3, c.name+' coins');
+  }
+});
