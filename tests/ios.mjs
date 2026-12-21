@@ -97,7 +97,7 @@ test('three stars per adventure level and 15 hand-built challenges', () => {
     rng+'\n'+source+'\n({levels:GLEVELS,challenges:CLEVELS,diffs:CDIFF,worlds:CWORLDS,bosses:GBOSS})', {}, {timeout:3000});
   const songs = new Set([...game.slice(game.indexOf('const SONGS='), game.indexOf('{const SW=')).matchAll(/{name:'([^']+)'/g)].map(m=>m[1]));
   for (const level of levels.slice(1)) {
-    const holders = level.script.filter(([kind,bars]) => (kind==='fork'||kind==='launch') && bars>=2).length;
+    const holders = level.script.filter(([kind,bars]) => (kind==='fork'||kind==='launch'||kind==='cannon') && bars>=2).length;
     assert.ok(holders>=3, level.name+' has '+holders+' star sections');
   }
   assert.deepEqual([...bosses].map(i=>levels[i].boss), [1,1,1,1]);
