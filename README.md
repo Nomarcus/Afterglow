@@ -1,6 +1,6 @@
-# AFTERGLOW för iPhone
+# AFTERGLOW för iPhone och iPad
 
-Ett rytmspel för iOS 16 och senare. Spelet körs lokalt i Capacitor 9 med Three.js, egna ljud och medföljande typsnitt. iPhone i stående läge är den enda enhetsfamiljen i projektet.
+Ett rytmspel för iOS 16 och senare. Spelet körs lokalt i Capacitor 9 med Three.js, egna ljud och medföljande typsnitt. iPhone körs i stående läge. iPad körs i alla lägen och fönsterstorlekar.
 
 [Support](store/support.md) · [Privacy policy](store/privacy.md) · [Butikstexter](store/listing.json) · [Skärmbilder](store/screenshots)
 

@@ -9,10 +9,10 @@ const app = 'ios/App/App';
 const project = text('ios/App/App.xcodeproj/project.pbxproj');
 const config = JSON.parse(text('capacitor.config.json'));
 
-test('iPhone package, privacy manifest, local resources and app icon', () => {
+test('iPhone and iPad package, privacy manifest, local resources and app icon', () => {
   assert.equal(config.appId, 'se.mpai.afterglow');
   assert.equal(JSON.parse(text(app + '/capacitor.config.json')).appId, config.appId);
-  for (const setting of ['PRODUCT_BUNDLE_IDENTIFIER = '+config.appId+';', 'TARGETED_DEVICE_FAMILY = 1;']) {
+  for (const setting of ['PRODUCT_BUNDLE_IDENTIFIER = '+config.appId+';', 'TARGETED_DEVICE_FAMILY = "1,2";']) {
     assert.equal(project.split(setting).length-1, 2, setting);
   }
   assert.match(project, /PrivacyInfo\.xcprivacy in Resources \*\//);
@@ -35,9 +35,9 @@ test('iPhone package, privacy manifest, local resources and app icon', () => {
   for (const [,script] of scripts) new Script(script);
 });
 
-test('both iPhone screenshot sets are RGB PNGs at the specified dimensions', () => {
-  for (const [family,w,h] of [['6.3',1206,2622],['6.9',1320,2868]]) {
-    const dir = 'store/screenshots/'+family+'-inch-'+w+'x'+h;
+test('iPhone and iPad screenshot sets are RGB PNGs at the specified dimensions', () => {
+  for (const [family,w,h,kind=''] of [['6.3',1206,2622],['6.9',1320,2868],['13',2064,2752,'-ipad']]) {
+    const dir = 'store/screenshots/'+family+'-inch'+kind+'-'+w+'x'+h;
     const files = readdirSync(dir).filter(name=>name.endsWith('.png'));
     assert.equal(files.length,6);
     for (const file of files) {
