@@ -99,6 +99,9 @@ test('three stars per adventure level and 15 hand-built challenges', () => {
   for (const level of levels.slice(1)) {
     const holders = level.script.filter(([kind,bars]) => (kind==='fork'||kind==='launch'||kind==='cannon') && bars>=2).length;
     assert.ok(holders>=3, level.name+' has '+holders+' star sections');
+    assert.ok(level.script.some(([kind]) => ['crack','color','maze','doors'].includes(kind)), level.name+' has no path choice');
+    assert.ok(level.script.filter(q=>q[4]).length>=4, level.name+' has too few events');
+    assert.ok(level.idea, level.name+' has no idea');
   }
   assert.deepEqual([...bosses].map(i=>levels[i].boss), [1,1,1,1]);
   assert.equal(challenges.length, 15);

@@ -25,6 +25,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px);text-shadow:0 1px 8px rgba(60,0,40,.6)}
 #top{display:flex;align-items:center;gap:10px}
+#pick{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 17%);transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;padding:8px 18px;border-radius:18px;background:rgba(18,6,30,.55);border:1.5px solid rgba(255,255,255,.35);white-space:nowrap}#pick.on{opacity:1}#pick b{display:block;font-size:40px;line-height:1.05;color:#fff;text-shadow:0 0 16px currentColor}#pick b i{font-style:normal;display:inline-block;margin:0 4px}#pick b i.d{opacity:.25}#pick b i.c{color:#ffd36b;transform:scale(1.2)}#pick small{display:block;font-size:12px;font-weight:600;letter-spacing:.16em;color:#fff}#pick.stop{border-color:#ff5a4d}#pick.stop b{font-size:30px;color:#ff8a7d}#pick.go{border-color:#5dffa0}#pick.go b{font-size:30px;color:#7dffb4}
 #gems{font-size:15px;letter-spacing:.12em;color:#ffd36b;text-shadow:0 0 10px rgba(255,190,60,.8)}#gems i{font-style:normal;opacity:.3}#gems i.on{opacity:1}
 #songName{font-weight:500;font-size:15px;letter-spacing:.04em}
 #hearts{display:flex;gap:4px;margin-left:auto}
@@ -113,6 +114,7 @@ body.carding #combo{opacity:0}#combo{transition:opacity .3s}
 @keyframes sway{from{transform:translateX(-46px)}to{transform:translateX(46px)}}
 </style>
 <div id="hud" class="hide">
+ <div id="pick" aria-live="off"></div>
  <div id="top"><span id="songName"></span><span id="gems"></span><span id="hearts"></span><button id="pauseBtn" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="#fff"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="#fff"/></svg></button></div>
  <div id="prog"><div id="progIn"></div></div>
  <div id="bossBar" class="hide"><small id="bossName">BOSS</small><div class="bb"><i id="bossHp"></i></div></div>
@@ -1748,6 +1750,48 @@ const ADV={
  9:['Something hungry is behind you',[['intro',2],['swing',2,null,null,'shark'],['dash2',3,null,null,'jaws'],['fork',2],['cannon',2],['gates',3,null,null,'dive'],['launch',2],['split',1],['dual',2,null,null,'shark'],['merge',1],['dash2',3,null,null,'world:night+jaws'],['fork',2,null,null,'wave'],['finale',3,null,null,'jaws+party']]],
  10:['Wake the Ice Heart',[['intro',2],['split',1],['twinglide',3,null,null,'stars'],['merge',1],['fork',2,null,null,'storm'],['loop',3],['split',1],['lasers',3,null,null,'train'],['merge',1],['launch',2],['giant',2],['fork',2,null,null,'world:aurora+shards'],['shift',3,null,null,'shards'],['finale',3,null,null,'shards+party']]]};
 const GBOSS=[10,20,30,35];
+// VÄGVAL: 'crack' (sprucken platta över ett hål), 'color' (följ din färg), 'maze' (minns vägen), 'doors' (rätt dörr) och 'hover' (håll inne, vänta ut hammaren)
+const CHOICE=['crack','color','maze','doors'];
+const ADVC={1:['crack'],2:['doors','crack'],3:['hover','doors'],4:['color','hover'],5:['crack','color'],6:['maze','hover'],7:['color','doors'],8:['maze','hover','crack'],9:['doors','hover'],10:['maze','color','hover']};
+// 11–35: [idé, vägval, storscener, händelser, världar]
+const ADV2={
+ 11:['One road is a lie','crack,hover,doors','cannon','dolphins,wave,collapse,train','night'],
+ 12:['Which door is real?','doors,doors,hover','giant','dive,whale,pillars,shark','day'],
+ 13:['The ghost train','maze,hover,crack','loop','train,storm,stars,train','aurora'],
+ 14:['Smash the temple','color,doors,hover','giant','pillars,meteor,collapse,shark','nightmare'],
+ 15:['One wrong step','crack,hover,crack','float','balloons,dolphins,collapse,whale','beach'],
+ 16:['The ice remembers','maze,color,hover','cannon','comets,pillars,dive,storm','night'],
+ 17:['Eruption run','crack,doors,hover','giant','erupt,lava,wave,collapse','nightmare'],
+ 18:['Colours of the deep','color,hover,color','cannon','dive,dolphins,wave,dive','day'],
+ 19:['Remember the way','maze,hover,maze','loop','shark,collapse,train,stars','night'],
+ 20:['The speed trial','doors,color,hover','cannon','train,storm,wave,pillars','sunset,aurora'],
+ 21:['The falling fortress','doors,hover,crack','giant','pillars,collapse,meteor,jaws','night'],
+ 22:['The midnight maze','maze,doors,hover,maze','float','storm,stars,whale,dive','aurora'],
+ 23:['Avalanche','crack,hover,color','loop','comets,pillars,collapse,comets','day'],
+ 24:['Faster than the storm','color,doors,hover','cannon','storm,train,stars,storm','aurora'],
+ 25:['Eye of the storm','crack,hover,maze','giant','storm,wave,meteor,dive','night'],
+ 26:['Feeding time','doors,hover,crack','cannon','jaws,shark,wave,jaws','sunset'],
+ 27:['Follow the colour','color,maze,hover,color','loop','stars,dive,pillars,train','aurora'],
+ 28:['Heart of the volcano','doors,hover,crack','giant','erupt,lava,collapse,lava','nightmare'],
+ 29:['Every path but one','crack,doors,hover,maze','float','meteor,whale,collapse,storm','night'],
+ 30:['The last choice','color,hover,maze,doors','loop','train,dive,storm,collapse','sunset,aurora'],
+ 31:['The sky is bleeding','crack,hover,doors','cannon','erupt,lava,storm,collapse','night'],
+ 32:['No light, no mercy','maze,hover,crack','','pillars,storm,jaws,train','night'],
+ 33:['Everything breaks','doors,hover,color','','collapse,meteor,pillars,lava','aurora'],
+ 34:['Two lives, one path','color,hover,crack','','jaws,shark,dive,storm','night'],
+ 35:['The final path','maze,hover,color,doors','','erupt,lava,jaws,collapse','aurora,nightmare']};
+// lägger in sektioner jämnt fördelade, bara där det är en ensam boll
+function advPut(sc,list,f0,f1){let n=0;for(const ty of list){const tot=sc.reduce((a,q)=>a+q[1],0),want=tot*(f0+(f1-f0)*(list.length<2?.5:n/(list.length-1)));let m=0,dual=false,b=-1,bd=1e9;
+    for(let k=0;k<sc.length-1;k++){const q=sc[k];m+=q[1];if(q[0]==='split')dual=true;if(q[0]==='merge')dual=false;const nx=sc[k+1][0];if(dual||k<1||CHOICE.includes(q[0])||CHOICE.includes(nx)||q[0]==='hover'||nx==='hover'||q[0]==='launch')continue;const d=Math.abs(m-want);if(d<bd){bd=d;b=k;}}
+    if(b>=0)sc.splice(b+1,0,[ty,ty==='loop'?3:2]);n++;}return sc;}
+function advMix(i,sc){const A=ADV2[i],nm=i>30;advPut(sc,A[2]?[A[2]]:[],.5,.5);advPut(sc,A[1].split(','),nm?.12:.16,.84);
+  const ev=A[3].split(','),wl=A[4].split(','),L=sc.length-1,add=(k,e)=>{const q=sc[k];while(q.length<4)q.push(null);q[4]=q[4]?q[4]+'+'+e:e;},free=k=>{const t=sc[k][0];return !sc[k][4]&&sc[k][1]>=2&&!['loop','cannon','launch','hover','spin','intro','float'].includes(t);};
+  const near=(f,ok)=>{let b=-1,bd=9;for(let k=1;k<L;k++)if(ok(k)&&Math.abs(k/L-f)<bd){bd=Math.abs(k/L-f);b=k;}return b;};
+  sc.forEach((q,k)=>{if(q[0]==='float')add(k,'slow');});
+  ev.forEach((e,n)=>{const k=near(.1+.74*n/(ev.length-1),k=>free(k)&&!(e==='balloons')&&!(e==='pillars'&&sc[k][0]==='doors')||e==='balloons'&&k===1);if(k>0)add(k,e);});
+  wl.forEach((w,n)=>{const k=near(wl.length<2?.58:.36+.38*n,k=>!['loop','cannon','launch','hover'].includes(sc[k][0]));if(k>0)add(k,'world:'+w);});
+  if(GBOSS.includes(i))add(L-1,'shards');add(L,(GBOSS.includes(i)?'shards+':'')+'party');return sc;}
+
 // NIGHTMARE: fem handbyggda banor. Allt man lärt sig, i högre tempo och tätare, men varje hinder syns i tid.
 const GNM=[
  ['Red Eclipse','Eclipse',140,[['intro',1],['shift',3],['offbeat',3],['speeddash',3],['snake',2],['dashgates',3],['spikes',3],['spin',3],['speed',3],['tiny',3],['shift',3],['dash3',3],['slidegates',3],['finale',4]]],
@@ -1756,8 +1800,8 @@ const GNM=[
  ['Twin Terror','Terror',149,[['intro',1],['split',1],['indep',3],['dualspikes',3],['dualoff',2],['merge',1],['shift',2],['split',1],['anchor',3],['dualgates',3],['twinglide',2],['merge',1],['spin',3],['split',1],['dualspeed',3],['indep',3],['dualpads',2],['merge',1],['tiny',3],['split',1],['parallel',2],['dualgates',3],['dualdash',2],['merge',1],['finale',4]]],
  ['Nightmare','Abyss',152,[['intro',1],['shift',3],['speeddash',3],['split',1],['dualgates',3],['indep',3],['merge',1],['snake',2],['dashgates',3],['split',1],['dualspeed',3],['dualspikes',3],['merge',1],['spin',3],['speed',3],['split',1],['anchor',3],['twinglide',2],['dualoff',3],['merge',1],['slidegates',3],['dash3',3],['split',1],['dualgates',2],['indep',3],['merge',1],['finale',4]]]];
 const GLEVELS=[{name:'Tutorial',base:'Golden Hour',diff:0,bpm:90,tut:1,sty:'ork',script:[['rest',2,'steer'],['swing',4],['rest',1,'gates'],['gates',4],['rest',1,'dash'],['dash',4],['rest',1,'hold'],['bridges',4],['rest',1,'split'],['split',1],['dual',4],['merge',1],['rest',1,'done'],['swing',3]]}]
-  .concat(GDEF.map((d,k)=>({name:d[0],base:d[1],sty:d[2],diff:k,lvl:k+1,bpm:Math.round(86+k*1.8),boss:GBOSS.includes(k+1)?1:0,adv:ADV[k+1]?1:0,idea:ADV[k+1]?ADV[k+1][0]:'',script:ADV[k+1]?ADV[k+1][1].map(q=>q.slice()):advScript(k+1,varScript(k+1,makeScript(k+1)))})))
-  .concat(GNM.map((d,k)=>({name:d[0],base:d[1],sty:'techno',diff:30+k,lvl:31+k,bpm:d[2],nm:1,w:'nightmare',boss:GBOSS.includes(31+k)?1:0,script:advScript(31+k,d[3].map(q=>q.slice()))})));
+  .concat(GDEF.map((d,k)=>({name:d[0],base:d[1],sty:d[2],diff:k,lvl:k+1,bpm:Math.round(86+k*1.8),boss:GBOSS.includes(k+1)?1:0,adv:1,idea:(ADV[k+1]||ADV2[k+1])[0],script:ADV[k+1]?advPut(ADV[k+1][1].map(q=>q.slice()),ADVC[k+1],.28,.86):advMix(k+1,advScript(k+1,varScript(k+1,makeScript(k+1))))})))
+  .concat(GNM.map((d,k)=>({name:d[0],base:d[1],sty:'techno',diff:30+k,lvl:31+k,bpm:d[2],nm:1,w:'nightmare',boss:GBOSS.includes(31+k)?1:0,adv:1,idea:ADV2[31+k][0],script:advMix(31+k,advScript(31+k,d[3].map(q=>q.slice())))})));
 // UTMANINGAR: 15 handbyggda banor, tre per värld, var och en med en egen låt och ett eget knep. Hard till Extreme Demon.
 const CDIFF={Hard:'#7fe3ff',Harder:'#7dffa8',Insane:'#ffb36b',Demon:'#ff4d6d','Extreme Demon':'#c45bff'};
 const D={dark:1},Mi={mirror:1},Mn={mini:1},MD={mirror:1,dark:1};
@@ -1825,6 +1869,11 @@ const GCARD={steer:['STEER','Drag with your RIGHT thumb to move the ball. Land o
  offbeat:['OFFBEAT','The tiles skip around the beat. Land with the melody, not the kick.','drag'],
  dualoff:['TWIN OFFBEAT','Two balls on a syncopated rhythm. Mirror your thumbs and feel the groove.','two'],
  fork:['FORK','The track splits. The safe side is wide; the gold side is tiny glass – and hides a star. Three gold in a row opens a secret.','drag'],
+ crack:['CHOOSE','Two tiles, one is broken – and there is a hole under it. Pick the whole one. Four right in a row gives you a shield.','drag'],
+ color:['FOLLOW YOUR COLOUR','A ring shows your colour and shape. Only land on tiles that match.','drag'],
+ maze:['REMEMBER THE WAY','Arrows show the safe path. The tiles all look the same – remember it!','drag'],
+ doors:['THREE DOORS','Only one door opens. Watch the lights and steer to it in time.','gate'],
+ hover:['HOVER','HOLD your LEFT thumb to stop in the air. Let the hammer swing past, then let go.','hold'],
  cannon:['CANNON','The road is gone! The cannon fires you to the next island. Steer through the gold rings.','pad'],
  giant:['GIANT','You are huge. Smash through every wall – no tapping needed.','drag'],
  float:['SLOW MOTION','Long, floating jumps through hanging glass. Take your time.','drag'],
@@ -1845,12 +1894,12 @@ const P4=[[-1,1,-1,1],[-2,-1,1,2],[-1,0,1,0],[0,-1,0,1],[-2,0,2,0],[-1,-2,1,2],[
 const GATES=['gates','dualgates','finale','dashgates','slidegates','shift'],SPEEDS=['speed','dualspeed','speeddash'];
 // sektioner kan ha modifierare: {dark:1} släcker ljuset, {mirror:1} spegelvänder, {mini:1} krymper kulan och plattorna
 const modOf=q=>(q&&q[3])||{};
-function genGlass(S,r,hops,owned){const diff=S.diff,maxJ=diff<2?2:diff<8?3:4,hwB=S.nm?.28:diff>=24?.3:diff>=14?.32:.34,W={walls:[],dualR:[],portals:[],pend:[],lasers:[],spikes:[],speedR:[],cards:[],secs:[],cps:[],darkR:[],mirR:[],miniR:[],gemC:[],air:[]};
+function genGlass(S,r,hops,owned){const diff=S.diff,maxJ=diff<2?2:diff<8?3:4,hwB=S.nm?.28:diff>=24?.3:diff>=14?.32:.34,W={walls:[],dualR:[],portals:[],pend:[],lasers:[],spikes:[],speedR:[],cards:[],secs:[],cps:[],darkR:[],mirR:[],miniR:[],gemC:[],air:[],hov:[],maze:[],color:[]};
   const secOf=[],secM0=[];let M0=1;for(const q of S.script){W.secs.push({type:q[0],m0:M0,m1:M0+q[1]-1,card:q[2],mods:modOf(q)});if(M0>1)W.cps.push(M0);for(let k=0;k<q[1];k++){secOf[M0+k]=q;secM0[M0+k]=M0;}M0+=q[1];}
   {let M=1;const run=(key,arr,pin,pout)=>{let st=null;M=1;for(const q of S.script){const on=!!modOf(q)[key]||(key==='dark'&&S.dark)||(key==='mini'&&S.mini);if(on&&st==null)st=M;if(!on&&st!=null){arr.push([st*E.bar,M*E.bar]);st=null;}M+=q[1];}if(st!=null)arr.push([st*E.bar,(M+1)*E.bar]);
     if(pin)for(const r of arr){W.portals.push({t:r[0]-E.beat*.5,kind:pin});if(r[1]<=NB(S)*E.bar)W.portals.push({t:r[1]-E.beat*.5,kind:pout});}};
    run('dark',W.darkR);run('mirror',W.mirR,'mirror','unmirror');run('mini',W.miniR,'mini','big');}
-  let fi=0,forkLast=null;
+  let fi=0,forkLast=null,CR=null,colNow=null,mzNow=null;
   let last=0,lastL=-1,lastT=3*E.beat,pat=P4[0],patD=P4D[0],patD2=P4D[2],dual=false,dualStart=0,spinBar=0;
   for(let M=1;M<=S.bars;M++){const q=secOf[M],sec=q[0],first=secOf[M-1]!==q,lastB=secOf[M+1]!==q,sb=M-secM0[M],j8=((M-1)%8+8)%8,ch=chordOf(S,M),mod=modOf(q),side=secM0[M]%2?1:-1;
     if(first)fi=0;
@@ -1869,6 +1918,7 @@ function genGlass(S,r,hops,owned){const diff=S.diff,maxJ=diff<2?2:diff<8?3:4,hwB
       case'launch':js=sb===0?[0,4]:sb===1?[4,6]:diff<6?[0,4]:[0,2,4,6];break;
       case'slidet':js=diff<8?[0,4]:[0,2,4,6];break;
       case'cannon':js=sb===0?[0,4]:sb===1?[4]:[0,4];break;case'loop':js=[0,4];break;case'float':js=[0];break;case'giant':js=diff<5?[0,4]:[0,2,4,6];break;
+      case'crack':case'color':case'maze':case'doors':js=[0,4];break;case'hover':js=[0];break;
       default:js=[0,2,4,6];}
     if(['swing','pend','spikes','tiny'].includes(sec)&&diff>=6&&M%2===0)js=[0,2,3,4,6];
     if(['dual','parallel','anchor','indep','dualgates','lasers'].includes(sec)&&diff>=18&&M%2===0)js=[0,2,3,4,6];
@@ -1883,6 +1933,8 @@ function genGlass(S,r,hops,owned){const diff=S.diff,maxJ=diff<2?2:diff<8?3:4,hwB
       else if(sec==='giant')L=clamp(pat[bi%4]*mir,-1,1);
       else if(sec==='cannon'&&sb===1)L=last>=0?-1:1;
       else if(sec==='float')L=[-1,1,-2,2][sb%4]*side;
+      else if(CHOICE.includes(sec)){if(first&&j===0)CR=rng(M*977+diff*131+5);const w3=sec==='doors'||(sec!=='maze'&&diff>=12),gB=(t-lastT)/E.beat,op=w3?[-2,0,2]:[-1,1];let P=op.filter(v=>Math.abs(v-last)<=(sec==='doors'||gB<1.6?2:4));if(gB<1.1)P=[op.reduce((a,b)=>Math.abs(b-last)<Math.abs(a-last)?b:a)];L=P[(CR()*P.length)|0];}
+      else if(sec==='hover')L=last>0?0:last<0?1:-1;
       else if(inDual){
         if(sec==='twinglide')L=M%2?1:2;
         else if(sec==='anchor'){if(M%2){L=last>0?last:1;L2=-patD[bi%4];}else{L=patD[bi%4];L2=lastL;}}
@@ -1894,10 +1946,15 @@ function genGlass(S,r,hops,owned){const diff=S.diff,maxJ=diff<2?2:diff<8?3:4,hwB
       const gapB=(t-lastT)/E.beat,gateS=GATES.includes(sec);
       let lim=sec==='spikes'||sec==='spin'?1:Math.min(gateS?(gapB<1.5?1:2):sec==='tiny'?2:9,Math.max(1,Math.round(maxJ*Math.min(1,gapB))));if(gapB<(S.nm?.45:.6)&&S.bpm>118)lim=1;
       if(sec==='launch'&&sb===1&&j===4)lim=2;
-      if(sec!=='fork'){L=clamp(L,last-lim,last+lim);if(gapB<.4)L=last;}
+      if(sec!=='fork'&&!CHOICE.includes(sec)){L=clamp(L,last-lim,last+lim);if(gapB<.4)L=last;}
       const h={t,u:L*.5,hw:sec==='tiny'||mod.mini||S.mini?(diff>=26?.22:.25):hwB,d:j%2?2:j%4===0?0:1,M,semi,S,shape:'rect',sec};
       if(sec==='fork'&&!(lastB&&j===6)){h.alt=side*[2,1,2,1][fi%4]*.5;h.hwA=diff>=10?.2:.22;h.fork=1;forkLast=h;fi++;}
       if(sec==='fork'&&lastB&&j===6&&forkLast){W.gemC.push({kind:'alt',h:forkLast,t:forkLast.t});forkLast=null;}
+      if(CHOICE.includes(sec)){h.hw=Math.min(h.hw,.32);h.rev=diff<8&&sec==='crack'?99:Math.max(.95,(diff<8?3:diff<20?2.4:2)*E.beat);
+        if(sec!=='doors'){const op=sec!=='maze'&&diff>=12?[-1,0,1]:[-.5,.5];h.dec=op.filter(v=>v!==h.u).map(u=>({u}));}
+        if(sec==='color'){if(j===0&&(first||diff>=12)){const c=(CR()*3)|0,k=colNow&&!first&&c===colNow.ck?(c+1)%3:c;if(colNow&&!first)colNow.t1=t-E.beat*1.98;W.color.push(colNow={t:first?t:t+E.bar-E.beat*1.98,t1:M*E.bar+E.bar,ck:k});}h.ck=colNow.ck;h.dec.forEach((d,i)=>d.ck=(h.ck+1+i)%3);colNow.t1=t+.05;}
+        if(sec==='maze'){if(first&&j===0)W.maze.push(mzNow={t0:t,t1:t,seq:[],easy:diff<8});mzNow.seq.push({t,u:h.u});mzNow.t1=t+.05;}}
+      if(sec==='hover'){h.hov=1;h.hw=.36;}
       if(sec==='slidet'){h.sw=clamp(L+(L>0?-2:2),-2,2)*.5;h.slt=1;}
       if(sec==='launch'&&sb===0&&j===4)h.jpad=2;if(sec==='cannon'&&sb===0&&j===4)h.jpad=3;if(sec==='cannon'&&sb===1)h.hw=.42;if(sec==='giant')h.hw=.5;if(sec==='float'){h.flo=1;h.hw=.4;}
       if(inDual&&sec!=='merge'){h.dual=1;h.u2=L2!=null?clamp(L2,-2,-1)*.5:-h.u;h.m2=tonesFrom(ch,48)[bi%3]+12;}
@@ -1912,7 +1969,9 @@ function genGlass(S,r,hops,owned){const diff=S.diff,maxJ=diff<2?2:diff<8?3:4,hwB
   // hinder mellan hoppen: dash-väggar, grindar, spikar, pendlar, lasrar
   for(let q=0;q<hops.length-1;q++){const h=hops[q],n=hops[q+1];if(h.pad)continue;const beatN=(n.t/E.beat)%(S.nm?1:2)<.01;
     const hb=(n.t-(h.te||h.t))/E.beat,wt=((h.te||h.t)+n.t)/2;
-    if(h.sec==='giant'&&n.sec==='giant'&&!h.dash&&(n.t/E.beat)%2<.01){W.walls.push({t:wt,dash:1,auto:1,h,hb,k:1.5});}
+    if(h.hov&&n.t-h.t>=E.beat*3.5){const per=diff<8?2:1.25;W.hov.push({t0:h.t,t1:n.t,tm:h.t+E.beat*2,per});n.gated=0;continue;}
+    if(n.sec==='doors'&&!h.jpad&&!h.slide&&n.t-h.t>=E.beat*.9){W.walls.push({t:n.t-Math.min(E.beat,(n.t-h.t)*.5),gap:[n.u],h:n,hb,k:1,door:1,rev:Math.max(1,(diff<8?3.2:2.6)*E.beat)});n.gated=1;n.door=1;}
+    else if(h.sec==='giant'&&n.sec==='giant'&&!h.dash&&(n.t/E.beat)%2<.01){W.walls.push({t:wt,dash:1,auto:1,h,hb,k:1.5});}
     else if(h.dash){W.walls.push({t:wt,dash:1,h,hb,k:1.5});h.wallT=wt;}
     else if(GATES.includes(n.sec)&&!n.slide&&!h.jpad&&beatN&&n.t-(h.te||h.t)>=E.beat*.9){{const w={t:wt,gap:[n.u].concat(n.dual?[n.u2]:[]),h:n,hb,k:1,slide:n.sec==='slidegates'||(diff>=22&&(n.sec==='dualgates'||n.sec==='finale'))};
       if(n.sec==='shift'&&!n.dual){const from=h.slide?h.u1:h.u;w.slide=false;w.shift=1;w.g1=n.u;w.g0=from!==n.u?from:clamp(n.u+(n.u>0?-.5:.5),-1,1);}W.walls.push(w);}n.gated=1;}
@@ -1946,7 +2005,7 @@ const STY=()=>(PLAY_S&&PLAY_S.sty)||SET.style;
 // material och geometri för hinder
 const GM={wall:new THREE.MeshStandardMaterial({color:col(.85,.9,1),transparent:true,opacity:.32,roughness:.05,metalness:.1,emissive:col(.4,.6,1),emissiveIntensity:.25,envMapIntensity:2,side:THREE.DoubleSide,depthWrite:false}),
   dashW:new THREE.MeshStandardMaterial({color:col(1,.9,.7),transparent:true,opacity:.34,roughness:.05,emissive:col(1,.55,.15),emissiveIntensity:.3,envMapIntensity:2,side:THREE.DoubleSide,depthWrite:false}),
-  edge:new THREE.LineBasicMaterial({color:col(2.2,2.4,3)}),edgeS:new THREE.LineBasicMaterial({color:col(.6,2.8,3.2)}),edgeD:new THREE.LineBasicMaterial({color:col(3,2,.8)}),
+  edge:new THREE.LineBasicMaterial({color:col(2.2,2.4,3)}),edgeOK:new THREE.LineBasicMaterial({color:col(.3,3,1.2)}),edgeS:new THREE.LineBasicMaterial({color:col(.6,2.8,3.2)}),edgeD:new THREE.LineBasicMaterial({color:col(3,2,.8)}),
   blade:new THREE.MeshStandardMaterial({color:col(.9,.95,1),metalness:1,roughness:.15,envMapIntensity:1.6}),arm:new THREE.MeshStandardMaterial({color:col(.2,.2,.24),metalness:.8,roughness:.3}),
   laser:new THREE.MeshBasicMaterial({color:col(3,.3,.6),transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}),
   ring:new THREE.MeshBasicMaterial({color:col(3,2.2,.6),transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),
@@ -1965,11 +2024,14 @@ function panel(x0,x1,dash,H){H=H||1.9;const cx=(x0+x1)/2;const g=new THREE.BoxGe
 function buildGlassObs(W,grp){const f=mkF();
   for(const w of W.walls){frameAt(distAt(w.t),f);const o=new THREE.Group();orient(o,f,0,0);const X=HW+.05,Hw=clamp((.55+.75*Math.min(2.5,w.hb))*w.k+1.6,3.2,5.4);w.H=Hw;
     if(w.shift){const a=panelU(Hw),b=panelU(Hw);o.add(a);o.add(b);o.userData.sp=[a,b];w.o=o;shiftPose(w,w.g0*LAT);}
-    else if(w.dash)o.add(panel(-X,X,1,Hw));else{const gaps=w.gap.map(u=>u*LAT).sort((a,b)=>a-b),hg=1.05;let x=-X;for(const c of gaps){if(c-hg>x+.05)o.add(panel(x,c-hg,0,Hw));x=c+hg;}if(x<X-.05)o.add(panel(x,X,0,Hw));}
+    else if(w.dash)o.add(panel(-X,X,1,Hw));else{const gaps=(w.door?[-1,0,1]:w.gap).map(u=>u*LAT).sort((a,b)=>a-b),hg=1.05;let x=-X;for(const c of gaps){if(c-hg>x+.05)o.add(panel(x,c-hg,0,Hw));x=c+hg;}if(x<X-.05)o.add(panel(x,X,0,Hw));}
+    if(w.door){w.doorP=[];const dg=new THREE.BoxGeometry(2.08,Hw*.94,.16);dg.translate(0,Hw*.47,0);for(const u of[-1,0,1]){const mat=new THREE.MeshStandardMaterial({color:col(.5,.55,.7),roughness:.3,metalness:.5,transparent:true,opacity:.86});mat.userData.tmp=1;const m=new THREE.Mesh(dg,mat);m.position.x=u*LAT;o.add(m);
+      const mk=(c,z)=>{const g=new THREE.BufferGeometry().setFromPoints(z.map(q=>new THREE.Vector3(q[0],q[1],.14))),l=new THREE.LineSegments(g,c);l.position.x=u*LAT;o.add(l);return l;};const y=Hw*.45;w.doorP.push({u,m,mat,x:mk(TRAPM,[[-.6,y-.6],[.6,y+.6],[-.6,y+.6],[.6,y-.6]]),ok:mk(GM.edgeOK,[[-1.02,0],[-1.02,Hw*.94],[1.02,0],[1.02,Hw*.94],[-1.02,Hw*.94],[1.02,Hw*.94]])});}}
     if(w.slide&&!w.dash){const g0=Math.min(...w.gap)*LAT,g1=Math.max(...w.gap)*LAT;for(const m of o.children){const cx=m.userData.cx;m.userData.sx=cx<g0?-1:cx>g1?1:0;m.userData.sy=cx>=g0&&cx<=g1?-1:0;}}
     o.visible=false;grp.add(o);w.o=o;w.d=distAt(w.t);}
   for(const sp of W.spikes){frameAt(distAt(sp.t),f);const o=new THREE.Group();orient(o,f,0,0);const op=[sp.u].concat(sp.u2!=null?[sp.u2]:[]);for(let L=-2;L<=2;L++){const x=L*.5;if(op.some(v=>Math.abs(x-v)<.1)||!op.some(v=>Math.abs(Math.abs(x-v)-.5)<.1))continue;const m=new THREE.Mesh(GG.spike,GM.spike);m.position.x=L*.5*LAT;m.scale.set(1.45,2.2,1.45);o.add(m);}
     o.visible=false;grp.add(o);sp.o=o;sp.d=distAt(sp.t);}
+  buildHammers(W,grp);
   for(const p of W.pend){frameAt(distAt(p.t),f);const o=new THREE.Group();orient(o,f,0,6.2);const piv=new THREE.Group();o.add(piv);piv.add(new THREE.Mesh(GG.arm,GM.arm));const b=new THREE.Mesh(GG.blade,GM.blade);b.position.y=-5.4;piv.add(b);
     const e=new THREE.Mesh(new THREE.TorusGeometry(.55,.04,6,40),GM.laser);e.position.y=-5.4;piv.add(e);grp.add(o);p.o=o;p.piv=piv;p.d=distAt(p.t);}
   for(const l of W.lasers){frameAt(distAt(l.t),f);const o=new THREE.Group();orient(o,f,0,.55);const m=new THREE.Mesh(GG.laser,GM.laser);o.add(m);l.m=m;grp.add(o);l.o=o;l.d=distAt(l.t);}
@@ -1991,9 +2053,9 @@ let uVis2=-.5;
 const isDual=t=>!!(LVL&&LVL.S.glass&&LVL.G&&LVL.G.dualR.some(r=>t>=r[0]&&t<r[1]));
 const isSpeed=t=>!!(LVL&&LVL.G&&LVL.G.speedR.some(r=>t>=r[0]&&t<r[1]));
 // krasch och omstart som i Geometry Dash
-const GWHY={miss:'Missed the tile',miss2:'Left ball missed the tile',gate:'Hit the glass – go through the gap',gate2:'Left ball hit the glass',wall:'Gold wall – tap to smash it',spike:'Hit a spike',spike2:'Left ball hit a spike',fell:'Fell off the bridge',fell2:'Left ball fell off the bridge'};
+const GWHY={crack:'That way was broken',color:'Wrong colour',maze:'Wrong way',doors:'Wrong door',hammer:'Hit by the hammer – hold to wait',miss:'Missed the tile',miss2:'Left ball missed the tile',gate:'Hit the glass – go through the gap',gate2:'Left ball hit the glass',wall:'Gold wall – tap to smash it',spike:'Hit a spike',spike2:'Left ball hit a spike',fell:'Fell off the bridge',fell2:'Left ball fell off the bridge'};
 function gPct(t){return clamp(Math.floor(t/((NB(LVL.S)+1)*E.bar)*100),0,100);}
-function glassCrash(why){if(G.crashing||!G.on||G.god)return;G.crashing=1;G.crashLog=(G.crashLog||[]).concat([why+'@'+(songVis()/E.bar).toFixed(2)]);const t=songVis();G.crashT=t;const S=LVL.S,pct=gPct(t),P=GPROG[S.name]||(GPROG[S.name]={best:0,att:0,done:0});
+function glassCrash(why){if(G.crashing||!G.on||G.god)return;if(shieldSave(songVis()))return;why=crashWhy(why);G.crashing=1;G.crashLog=(G.crashLog||[]).concat([why+'@'+(songVis()/E.bar).toFixed(2)]);const t=songVis();G.crashT=t;const S=LVL.S,pct=gPct(t),P=GPROG[S.name]||(GPROG[S.name]={best:0,att:0,done:0});
   if(!G.practice&&pct>P.best)P.best=pct;saveG();engStop(true);if(ctx){const tt=ctx.currentTime+.01;sGlass(tt,1.2);sBoom(tt,.6,A.sfx);sFlop(tt+.05);}
   const p=ball.visible?ball.position:runner.position;for(let k=0;k<3;k++)burst(p,fB.U,NEON[k],50,1.6);G.shake=1;const fl=$('#flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
   ball.visible=false;runner.visible=false;if(ball2)ball2.visible=false;runner2.visible=false;
@@ -2006,7 +2068,7 @@ function glassRestart(){const S=LVL.S,P=GPROG[S.name]||(GPROG[S.name]={best:0,at
   const W=LVL.G;for(const p of W.portals)p.done=p.t<tc;for(const c of W.cards)c.shown=c.t<tc;for(const sp of W.spikes)sp.passed=sp.t<tc;for(const w of W.walls){w.passed=w.t<tc;w.o.visible=false;w.o.traverse(q=>{if(q.isMesh)q.visible=true;});}
   G.hi=LVL.hops.findIndex(h=>h.t>=tc-1e-6);if(G.hi<0)G.hi=LVL.hops.length;
   for(const h of LVL.hops)h.took=null;G.goldT=null;G.altN=0;SHOW.lastN=null;SHOW.lastB=-1;G.gemRun=0;for(const g of LVL.gems||[]){g.got=0;g.chk=0;}gemHud();setMirror(0);if(S.boss){buildBoss(S);bossCount();}
-  heatSet(0);G.heatVis=0;G.pend=[];Object.assign(G,{crashing:0,dieAt:null,over:false,combo:0,pstreak:0,mult:1,u:0,ut:0,ut2:-.5,hold:0});uVis=0;uVis2=-.5;trHist.length=0;applyChar();
+  choiceReset();heatSet(0);G.heatVis=0;G.pend=[];Object.assign(G,{crashing:0,dieAt:null,over:false,combo:0,pstreak:0,mult:1,u:0,ut:0,ut2:-.5,hold:0});uVis=0;uVis2=-.5;trHist.length=0;applyChar();
   if(A.mus){A.mus.gain.cancelScheduledValues(ctx.currentTime);A.mus.gain.setValueAtTime(.6,ctx.currentTime);}
   if(cp){const pre=LVL.hops.filter(h=>h.t<tc&&!h.pad).pop();if(pre){G.ut=pre.slide?pre.u1:pre.u;uVis=G.ut;if(pre.dual){G.ut2=pre.slide&&pre.u2e!=null?pre.u2e:pre.u2;uVis2=G.ut2;}}engStartAt(cp);}else{engStart('game',.45);G.lastCnt=-1;}
   const c=$('#gatt');c.textContent=(G.practice?'PRACTICE · ':'')+'ATTEMPT '+G.att;c.classList.remove('go');void c.offsetWidth;c.classList.add('go');}
@@ -2030,7 +2092,7 @@ function glassUpdate(t,dt,dB,demo){const W=LVL.G;if(!W)return;const dual=isDual(
    const mn=inR(W.miniR,t)?1:0;G.miniK=(G.miniK||0)+(mn-(G.miniK||0))*Math.min(1,dt*6);if(!demo)setMirror(inR(W.mirR,t)&&!G.crashing);gemUpdate(t,demo);}
   for(const w of W.walls){const dd=w.d-dB;w.o.visible=dd<150&&dd>-3;if(w.slide&&w.o.visible){const k=clamp((dd-5)/24,0,1),e=k*k;for(const m of w.o.children){m.position.x=m.userData.sx*e*7;m.position.y=m.userData.sy*e*(w.H+.6);}}
     if(w.shift&&w.o.visible){const bb=(w.t-t)/E.beat,k=clamp((bb-1.5)/1.5,0,1),e=k*k*(3-2*k);shiftPose(w,(w.g1+(w.g0-w.g1)*e)*LAT);}if(demo){if(w.dash&&t>=w.t)w.o.visible=false;continue;}if(!w.passed&&t>=w.t&&G.on&&!G.crashing){w.passed=1;
-      if(!w.dash){const ok=u=>w.gap.some(g=>Math.abs(u-g)<.3);if(!(ok(uVis)||ok(G.ut))){glassCrash('gate');return;}if(isDual(t)&&w.gap.length>1&&!(ok(uVis2)||ok(G.ut2))){glassCrash('gate2');return;}if(ctx)sKling(ctx.currentTime+.005,.05,A.sfx,2.5);}
+      if(!w.dash){const ok=u=>w.gap.some(g=>Math.abs(u-g)<(w.door?.36:.3));if(w.door&&(ok(uVis)||ok(G.ut)))rightPath();if(!(ok(uVis)||ok(G.ut))){glassCrash('gate');return;}if(isDual(t)&&w.gap.length>1&&!(ok(uVis2)||ok(G.ut2))){glassCrash('gate2');return;}if(ctx)sKling(ctx.currentTime+.005,.05,A.sfx,2.5);}
       if(w.dash){if(!w.auto&&!w.h.dashed){glassCrash('wall');return;}const p=w.o.position;for(let k=0;k<3;k++)burst(p,fB.U,col(1,.75,.4),40,1.8);for(let k=0;k<10;k++){const set=shardSet(2.4);const s=set[k%set.length];shPos.copy(p).addScaledVector(fB.R,(Math.random()-.5)*HW*2).addScaledVector(fB.U,.3+Math.random()*1.5);shVel.set((Math.random()-.5)*8,3+Math.random()*5,(Math.random()-.5)*8).addScaledVector(fB.T,10);spawnShard(s.g,shPos,w.o.quaternion,shVel,col(1,.7,.3),1);}
         w.o.traverse(q=>{if(q.isMesh)q.visible=false;});if(ctx)sGlass(ctx.currentTime+.01,1);}}}
   for(const sp of W.spikes){const dd=sp.d-dB;sp.o.visible=dd<150&&dd>-3;if(!demo&&G.on&&!G.crashing&&!sp.passed&&t>=sp.t){sp.passed=1;{const bad=(x,u)=>{const e=Math.abs(x-u);return e>.28&&e<.74;};if(bad(uVis,sp.u)&&bad(G.ut,sp.u)){glassCrash('spike');return;}if(sp.u2!=null&&isDual(t)&&bad(uVis2,sp.u2)&&bad(G.ut2,sp.u2)){glassCrash('spike2');return;}}}}
@@ -2055,6 +2117,67 @@ function glassUpdate(t,dt,dB,demo){const W=LVL.G;if(!W)return;const dual=isDual(
   if(A.mpan){const cu=dual?(uVis+uVis2)/2:uVis;A.mpan.pan.value=clamp(cu*.35,-.6,.6);A.span.pan.value=clamp(cu*.5,-.8,.8);}
   $('#gpct').textContent=gPct(Math.max(0,t))+'%';$('#gbar').style.width=gPct(Math.max(0,t))+'%';}
 
+/* ---------- VÄGVAL: läs ledtråden och välj rätt väg, annars ramlar du igenom ---------- */
+const CKC=[[1,.16,.5],[.12,.7,1],[1,.78,.08]],CKS=['●','▲','■'],CKN=['PINK','BLUE','GOLD'],CKH=['#ff4d9a','#4cc6ff','#ffcf3a'];
+const HOLEM=new THREE.ShaderMaterial({uniforms:{time:{value:0},c:{value:new THREE.Color()}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+  vertexShader:`varying vec2 vUv;varying vec3 vV;void main(){vUv=uv;vec4 v=modelViewMatrix*vec4(position,1.);vV=v.xyz;gl_Position=projectionMatrix*v;}`,
+  fragmentShader:`uniform float time;uniform vec3 c;varying vec2 vUv;varying vec3 vV;float hq(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+  void main(){vec2 p=vUv*2.-1.;float j=hq(floor(vec2(p.y*9.,p.x>0.?1.:0.)))*.16,k=hq(floor(vec2(p.x*7.,p.y>0.?3.:5.)))*.09;float ex=1.-abs(p.x)-j,ey=1.-abs(p.y)-k,e=min(ex*1.2,ey*2.);if(e<0.)discard;
+   float deep=smoothstep(0.,.5,e);vec3 q=mix(vec3(.05,.01,.07),vec3(.002,.002,.01),deep);float rim=exp(-e*22.);float ln=smoothstep(.93,1.,fract(e*5.-time*.5))*(1.-deep)*.5;gl_FragColor=vec4(q+c*(rim*2.4+ln),1.);}`});
+const TRAPM=new THREE.LineBasicMaterial({color:col(3,.35,.2)}),SYMG=[new THREE.CircleGeometry(.34,24),new THREE.CircleGeometry(.42,3),new THREE.PlaneGeometry(.62,.62)];SYMG[1].rotateZ(Math.PI/2);SYMG.forEach(g=>{g.rotateX(-Math.PI/2);g.userData.keep=1;});HOLEM.userData.keep=1;
+const SYMM=new THREE.MeshBasicMaterial({color:col(1.5,1.5,1.5),side:THREE.DoubleSide,fog:false});
+const CRKG=(()=>{const r=rng(5),p=[],f=(x,y,a,n)=>{for(let i=0;i<n;i++){const l=.2+r()*.28,nx=x+Math.cos(a)*l,ny=y+Math.sin(a)*l;p.push(x,0,y,nx,0,ny);if(r()<.45&&n>1)f(nx,ny,a+(r()<.5?-1:1)*(.6+r()*.5),n-2);x=nx;y=ny;a+=(r()-.5)*1.1;}};for(let k=0;k<6;k++)f(0,0,k*1.05+r()*.4,3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.userData.keep=1;return g;})();
+const holeG=new Map(),HOLEW=w=>{const k=w.toFixed(2);if(!holeG.has(k)){const g=new THREE.PlaneGeometry(w,7.4);g.rotateX(-Math.PI/2);g.userData.keep=1;holeG.set(k,g);}return holeG.get(k);};
+let auraO=null,shieldO=null;
+function symTile(o,ck){const m=new THREE.Mesh(SYMG[ck],SYMM);m.position.y=.24;m.renderOrder=3;o.children.slice(3).forEach(q=>q.visible=false);o.add(m);const c=col(...CKC[ck]),u=o.userData;u.tint=c.clone().lerp(WHITE,.15);u.c=c;u.m.color.copy(c);u.m.emissive.copy(c);u.lm.color.copy(c);u.ck=1;}
+// bygg fällor för ett hopp
+function buildDecoys(h,grp){h.decO=[];if(h.ck!=null)symTile(h.o,h.ck);
+  for(const d of h.dec){const o=makeTile(Object.assign({},h,{u:d.u,pad:0,slide:0}));orient(o,h.fr,d.u*LAT,.03);o.userData.base=o.position.clone();o.visible=false;grp.add(o);if(d.ck!=null)symTile(o,d.ck);
+    const n=h.dec.length>1,w=n?2.15:HW-.06,cx=n?d.u*2.24:Math.sign(d.u)*HW/2;let H=null,cr=null;
+    H=new THREE.Mesh(HOLEW(w),HOLEM);orient(H,h.fr,cx,.018);H.renderOrder=1;H.visible=false;H.frustumCulled=false;grp.add(H);
+    if(h.sec==='crack'){cr=new THREE.LineSegments(CRKG,TRAPM);cr.position.y=.23;cr.scale.set(1.05,1,1.2);cr.visible=false;o.add(cr);}
+    h.decO.push({u:d.u,o,H,cr,q:o.quaternion.clone()});}}
+function buildHammers(W,grp){const f=mkF(),hm=new THREE.MeshStandardMaterial({color:col(.5,.08,.1),metalness:.7,roughness:.25,emissive:col(1,.1,.1),emissiveIntensity:.35,envMapIntensity:1.5}),em=new THREE.LineBasicMaterial({color:col(3,.6,.4)});hm.userData.tmp=em.userData.tmp=1;
+  for(const q of W.hov){frameAt(distAt(q.tm),f);const o=new THREE.Group();orient(o,f,0,0);const piv=new THREE.Group();piv.position.y=9.6;o.add(piv);const a=new THREE.CylinderGeometry(.16,.16,6.6,10);a.translate(0,-3.3,0);piv.add(new THREE.Mesh(a,GM.arm));const hg=new THREE.BoxGeometry(4.2,2.5,1);hg.translate(0,-7.7,0);piv.add(new THREE.Mesh(hg,hm));piv.add(new THREE.LineSegments(new THREE.EdgesGeometry(hg),em));
+    for(const s of[-1,1]){const p=new THREE.CylinderGeometry(.22,.3,25,10);p.translate(s*10.4,-2.7,0);o.add(new THREE.Mesh(p,GM.arm));}const b=new THREE.BoxGeometry(21.2,.4,.4);b.translate(0,9.7,0);o.add(new THREE.Mesh(b,GM.arm));
+    o.visible=false;grp.add(o);q.o=o;q.piv=piv;q.hm=hm;q.em=em;q.d=distAt(q.tm);}}
+const hamX=(q,t)=>{const s=Math.sin(Math.PI*(t-q.tm)/(E.beat*q.per));return 7.7*Math.sin(1.12*Math.sign(s)*Math.pow(Math.abs(s),1.8));};
+const hamHit=(q,t,x)=>Math.abs(hamX(q,t)-x)<2.55;
+// svävning: hur många meter kulan ligger efter musiken. Den hinner alltid ikapp före nästa platta.
+function hovLag(t){const W=LVL&&LVL.G;if(!W||!W.hov||!W.hov.length)return 0;const q=W.hov.find(q=>t>=q.t0&&t<q.t1);const pt=G.hlT==null?t:G.hlT;G.hlT=t;if(!q||!G.on){G.hl=0;return 0;}
+  const v=SPB/E.beat,dt=clamp(t-pt,0,.1),p0=distAt(pt)-(G.hl||0);let hold=G.hold;
+  if(G.bot){const eta=t+Math.max(0,q.d-p0)/(3.2*v);hold=t>q.t0+E.beat*.8&&p0<q.d&&eta<q.tm+E.beat*.55;}
+  q.holding=hold&&!q.ok&&t>q.t0+E.beat*.15;G.hl=clamp((G.hl||0)+(q.holding?v:-2.2*v)*dt,0,Math.max(0,(q.t1-E.beat*.12-t)*2.2*v));
+  if(q.holding&&!q.snd){q.snd=1;if(ctx)sKling(ctx.currentTime+.005,.07,A.sfx,.8);}
+  const p1=distAt(t)-G.hl;if(!q.ok&&p1>=q.d-.5){q.ok=1;if(hamHit(q,t,uVis*LAT)&&!G.god){glassCrash('hammer');}else{G.score+=500*G.mult;rightPath('NICE TIMING');}}
+  return G.hl;}
+// fyra rätta val i rad ger en sköld som räddar dig en gång
+function rightPath(txt){G.ch=(G.ch||0)+1;const n=G.ch;if(ctx)sKling(ctx.currentTime+.005,.1,A.sfx,1+.25*Math.min(4,n));if(n>=4&&!G.shield){G.shield=1;G.ch=0;gShow('SHIELD','ONE MISTAKE FORGIVEN');if(ctx){sKling(ctx.currentTime+.08,.12,A.sfx,2.5);sKling(ctx.currentTime+.17,.12,A.sfx,3);}}else gShow(txt||'RIGHT WAY',G.shield?'':n+'/4 TO SHIELD');}
+function shieldSave(t){if(G.inv!=null&&t<G.inv)return true;if(!G.shield)return false;G.shield=0;G.inv=t+E.beat*2;G.combo=0;G.mult=1;gShow('SHIELD BROKEN','KEEP GOING');for(let k=0;k<3;k++)burst(ball.position,fB.U,col(.5,.9,1),40,1.5);G.shake=.6;flashNow();if(ctx){sGlass(ctx.currentTime+.005,.9);sBoom(ctx.currentTime+.005,.4,A.sfx);}return true;}
+function crashWhy(why){const t=songVis(),W=LVL.G;if(why==='miss'){const h=LVL.hops.find(h=>h.dec&&Math.abs(h.t-t)<.14);if(h&&h.decO){const d=h.decO.find(d=>Math.abs(d.u-G.ut)<=h.hw+.14);if(d){d.hit=t;shatter(d.o,h,d.o.userData.c,1.3);const b=ball.clone();b.visible=true;ball.parent.add(b);G.fallB={o:b,t:performance.now(),x:d.u*LAT};return h.sec;}}}
+  if(why==='gate'&&W.walls.some(w=>w.door&&Math.abs(w.t-t)<.14))return 'doors';return why;}
+function choiceReset(){const W=LVL.G;for(const q of(W&&W.hov)||[]){q.ok=0;q.snd=0;q.holding=0;}for(const h of LVL.hops)if(h.decO){h.chk=0;for(const d of h.decO){d.hit=null;d.o.visible=d.H.visible=false;}}G.ch=0;G.shield=0;G.inv=null;G.hl=0;G.hlT=null;}
+function pickHud(html,cls){const e=$('#pick');if(e._h===html+cls)return;e._h=html+cls;e.innerHTML=html;e.className=cls+(html?' on':'');}
+function choiceUpdate(t,dB,demo){const W=LVL.G;if(G.fallB){const q=(performance.now()-G.fallB.t)/1000;G.fallB.o.position.addScaledVector(fB.U,-q*.55);G.fallB.o.scale.multiplyScalar(.985);if(q>1.1||!G.crashing){G.fallB.o.parent.remove(G.fallB.o);G.fallB=null;}}
+  if(!W||!W.hov)return;HOLEM.uniforms.time.value=t;HOLEM.uniforms.c.value.copy(NEON[0]);let hud='',cls='';
+  for(const h of LVL.hops){if(!h.decO)continue;const dd=h.dist-dB,tR=Math.floor((h.t-E.bar*4.5)/E.beat)*E.beat,vis=dd<150&&dd>-9&&t>=tR,past=t>=h.t;
+    if(past&&!h.chk&&h.res&&h.res!=='m'&&G.on){h.chk=1;rightPath();}
+    for(const d of h.decO){const o=d.o,u=o.userData;o.visible=vis&&d.hit==null;const show=vis&&h.t-t<h.rev;d.H.visible=vis&&(h.sec==='crack'?show:past);if(!vis)continue;
+      const k=(t-tR)/(E.beat*.45),rise=k<1?easeOB(clamp(k,0,1)):1;o.position.copy(u.base).addScaledVector(h.fr.U,(1-rise)*.9);o.scale.setScalar(.3+.7*clamp(k,0,1));o.quaternion.copy(d.q);
+      let gl=u.ck?.55:.07+G.night*.45,ed=u.ck?1.5:1;if(d.H.visible){const hk=h.sec==='crack'?clamp((h.rev-(h.t-t))/.22,0,1):clamp((t-h.t)/.2,0,1);d.H.scale.set(hk,1,.35+.65*hk);}
+      if(d.cr){d.cr.visible=show;if(show&&!past){const q=Math.sin(t*31+d.u*9)*.03;o.rotateZ(q);o.rotateX(Math.cos(t*27)*.02);o.position.addScaledVector(h.fr.U,-.05);gl=.16+.12*Math.sin(t*22);u.m.color.copy(col(.5,.16,.16));u.m.emissive.copy(col(1,.12,.05));u.lm.color.copy(col(1.5,.25,.12));ed=0;}else if(!show){u.m.color.copy(u.tint);u.m.emissive.copy(u.c);}}
+      if(past){const q=t-h.t;o.position.y-=6*q*q;o.rotateX(q*1.5);gl*=.4;}
+      if(!u.ck)for(let i=3;i<5&&i<o.children.length;i++)if(o.children[i]!==d.cr)o.children[i].visible=!past;u.m.emissiveIntensity=gl;if(ed)u.lm.color.copy(u.tint).multiplyScalar(ed*(1+G.night));}}
+  for(const w of W.walls){if(!w.door||!w.o.visible)continue;const r=w.t-t,op=clamp((w.rev-r)/.18,0,1);for(const p of w.doorP){const good=p.u===w.gap[0],fl=Math.floor(t/E.step+p.u*3)%3===0;if(op<=0){p.m.scale.y=1;p.m.visible=true;p.mat.color.setRGB(.5,.55,.7);p.mat.emissive.setRGB(.7,.75,1);p.mat.emissiveIntensity=fl?.8:.12;p.x.visible=false;p.ok.visible=false;}
+      else if(good){p.m.scale.y=Math.max(.01,1-op);p.m.visible=op<1;p.mat.emissive.setRGB(.1,1,.5);p.ok.visible=true;p.x.visible=false;}else{p.m.visible=true;p.m.scale.y=1;p.mat.color.setRGB(.6,.05,.1);p.mat.emissive.setRGB(1,.06,.12);p.mat.emissiveIntensity=.55;p.x.visible=true;p.ok.visible=false;}}}
+  for(const q of W.hov){const dd=q.d-dB;q.o.visible=dd<170&&dd>-1;if(!q.o.visible)continue;const x=hamX(q,t);q.piv.rotation.z=Math.asin(clamp(x/7.7,-1,1));
+    if(t>=q.t0&&t<q.t1&&!q.ok&&G.on){const v=SPB/E.beat,safe=!hamHit(q,t+Math.max(0,dd)/(3.2*v),uVis*LAT)&&t>q.tm-E.beat*.3;q.hm.emissiveIntensity=safe?.1:.7;const easy=LVL.S.diff<14;hud=safe&&easy?'<b>LET GO!</b>':'<b>HOLD</b><small>'+(q.holding?'WAIT…':'OTHER THUMB')+'</small>';cls=safe&&easy?'go':'stop';}}
+  if(G.on&&!G.crashing){for(const c of W.color)if(t>=c.t-E.bar&&t<c.t1){const k=c.ck;hud='<b style="color:'+CKH[k]+'">'+CKS[k]+'</b><small>FOLLOW '+CKN[k]+'</small>';cls='';}
+    for(const m of W.maze)if(t>=m.t0-E.bar*2&&t<m.t1){const cur=m.seq.findIndex(q=>t<q.t+.02);if(t<m.t0-E.beat*.5||m.easy)hud='<b>'+m.seq.map((q,i)=>'<i class="'+(i<cur?'d':i===cur&&t>m.t0-E.beat*2?'c':'')+'">'+(q.u<0?'←':'→')+'</i>').join('')+'</b><small>REMEMBER THE WAY</small>';else hud='<small>WHICH WAY?</small>';cls='';}}
+  if(demo||G.crashing||!G.on)hud='';pickHud(hud,cls);
+  const cc=W.color.find(c=>t>=c.t-E.bar&&t<c.t1);if(!auraO){auraO=new THREE.Mesh(new THREE.TorusGeometry(.72,.07,8,40),new THREE.MeshBasicMaterial({fog:false}));auraO.frustumCulled=false;scene.add(auraO);shieldO=new THREE.Mesh(new THREE.IcosahedronGeometry(.85,2),new THREE.MeshBasicMaterial({color:col(.25,.7,1),transparent:true,opacity:.28,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));shieldO.frustumCulled=false;scene.add(shieldO);}
+  auraO.visible=!!cc&&G.on&&!G.crashing;if(cc){auraO.material.color.setRGB(...CKC[cc.ck]).multiplyScalar(1.5);auraO.position.copy(ball.position);auraO.quaternion.copy(cam.quaternion);auraO.scale.setScalar(1+.08*Math.sin(t*8));}
+  const hv=G.on&&!G.crashing&&W.hov.some(q=>q.holding&&t<q.t1);shieldO.visible=G.on&&!G.crashing&&(!!G.shield||hv);if(shieldO.visible){shieldO.position.copy(ball.position);shieldO.rotation.set(t,t*.7,0);shieldO.scale.setScalar(ball.scale.y*(hv?1.25+.12*Math.sin(t*20):1));shieldO.material.color.setRGB(hv?1.4:.25,hv?.9:.7,hv?.3:1);}}
 /* ---------- HÄNDELSER: stora saker som händer i takt med musiken på äventyrsbanorna ----------
    Varje händelse är en ren funktion av speltiden, så omstart och checkpoints blir alltid rätt. */
 const EVN={collapse:'THE ROAD IS FALLING!',build:'FALLING INTO PLACE',jaws:'SHARK!',wave:'RIDE THE WAVE',dive:'UNDERWATER',storm:'THUNDERSTORM',whale:'WHALE!',shark:'SHARKS!',dolphins:'DOLPHINS',train:'NIGHT TRAIN',erupt:'ERUPTION!',meteor:'INCOMING!',lava:'LAVA BOMBS!',comets:'ICE COMETS',stars:'FALLING STARS',pillars:'TIMBER!',slow:'SLOW MOTION',balloons:'SKY ISLANDS',party:'GRAND FINALE'};
@@ -2345,6 +2468,7 @@ function addHop(h,S,grp,C,list){h.dist=distAt(h.t);h.fr=frameAt(h.dist,mkF());le
   if(h.slide){if(S.skate)h.rail=1;o=S.skate?makeRail(h):makeBridge(h);o.userData.base=new THREE.Vector3();}else{o=makeTile(h);orient(o,h.fr,h.u*LAT,.03);o.userData.base=o.position.clone();}
   o.userData.m.userData.tmp=1;o.userData.lm.userData.tmp=1;h.o=o;o.visible=false;grp.add(o);C.push({t:h.t,h});
   if(h.dual&&h.slide){const p2={t:h.t,te:h.te,u:h.u2,u1:h.u2e,hw:h.hw,d:h.d,slide:1,dist:h.dist,fr:h.fr};const o2=makeBridge(p2);p2.o=o2;h.p2=p2;o2.userData.base=new THREE.Vector3();o2.userData.m.userData.tmp=1;o2.userData.lm.userData.tmp=1;o2.visible=false;grp.add(o2);h.o2=o2;}
+  if(h.dec)buildDecoys(h,grp);
   if(h.alt!=null){const oA=makeTile(Object.assign({},h,{u:h.alt,hw:h.hwA,pad:0}));oA.userData.tint=col(1.4,1,.35);oA.userData.lm.color.copy(oA.userData.tint);oA.userData.m.color.copy(col(1,.8,.45));oA.userData.m.emissive.copy(col(1,.65,.15));orient(oA,h.fr,h.alt*LAT,.03);oA.userData.base=oA.position.clone();oA.userData.m.userData.tmp=1;oA.userData.lm.userData.tmp=1;oA.visible=false;grp.add(oA);h.oA=oA;}
   if(h.dual&&!h.slide){const o2=makeTile(Object.assign({},h,{u:h.u2,pad:0}));orient(o2,h.fr,h.u2*LAT,.03);o2.userData.base=o2.position.clone();o2.userData.m.userData.tmp=1;o2.userData.lm.userData.tmp=1;o2.visible=false;grp.add(o2);h.o2=o2;}if(h.slide)C.push({t:h.te,h,end:1});if(list)list.push(h);}
 const GEMS=[0,1,2].map(()=>{const g=new THREE.Group(),sh=new THREE.Shape();for(let k=0;k<10;k++){const a=k*Math.PI/5+Math.PI/2,r=k%2?.26:.6;if(k)sh.lineTo(Math.cos(a)*r,Math.sin(a)*r);else sh.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
@@ -2473,7 +2597,7 @@ function start(mode){for(const g of[LOUNGER,TOWER,HUTG,BOARDG,FLAG,BOAT_HULL,BOA
   const S0=CH?chalSong(SET.clevel||0):GL?glassSong(SET.glevel||0):mode==='endless'?Object.assign({},base,{_nm:null,_lohi:null,name:'ENDLESS',endless:1,bars:Infinity,boss:0}):base;PLAY_S=S0;G.stage=0;G.endBar=0;G.topBpm=0;
   if(GL){const P=GPROG[S0.name]||(GPROG[S0.name]={best:0,att:0,done:0});P.att++;saveG();G.att=P.att;}$('#hud').classList.toggle('glassmode',GL);$('#gcrash').classList.add('hide');
   if(mode==='endless')buildEndless(S0);else buildLevel(S0);
-  Object.assign(G,{on:true,over:false,paused:false,hi:0,u:0,ut:0,combo:0,best:0,hits:0,perf:0,miss:0,lives:5,L:1,score:0,dieAt:null,late:0,lastWave:-1,pstreak:0,mult:1,punch:0,bossDown:0,meter:0,fevStart:null,fevEnd:null,lastFevBeat:-1,light:1,trailBoost:0,gemRun:0,darkK:0,miniK:0,goldT:null,altN:0});SHOW.lastN=null;trHist.length=0;setMirror(0);
+  Object.assign(G,{on:true,over:false,paused:false,hi:0,u:0,ut:0,combo:0,best:0,hits:0,perf:0,miss:0,lives:5,L:1,score:0,dieAt:null,late:0,lastWave:-1,pstreak:0,mult:1,punch:0,bossDown:0,meter:0,fevStart:null,fevEnd:null,lastFevBeat:-1,light:1,trailBoost:0,gemRun:0,darkK:0,miniK:0,goldT:null,altN:0});SHOW.lastN=null;if(LVL&&LVL.G&&LVL.G.hov)choiceReset();trHist.length=0;setMirror(0);
   uVis=0;if(A.mus){A.mus.gain.cancelScheduledValues(ctx.currentTime);A.mus.gain.setValueAtTime(.6,ctx.currentTime);}engStart('game',.45);
   for(const q of['#menu','#adv','#chal','#res'])$(q).classList.add('hide');$('#hud').classList.remove('hide');
   $('#songName').textContent=S0.title||S0.name;gemHud();$('#hint').style.opacity=1;if(GL){const c=$('#gatt');c.textContent=(G.practice?'PRACTICE · ':'')+'ATTEMPT '+G.att;c.classList.remove('go');void c.offsetWidth;c.classList.add('go');}
@@ -2518,19 +2642,20 @@ let flk=null;const GP={};
 function gRole(e){if(e.pointerType==='mouse')return'main';const left=e.clientX<innerWidth/2;return left!==!!SET.lefty?'aux':'main';}
 addEventListener('pointerdown',e=>{if(!G.on||G.paused||!LVL||!LVL.S.glass||e.target.closest('button'))return;e.stopImmediatePropagation();const role=gRole(e);
   {const st=songVis();if(isDual(st)&&LVL.hops.some(x=>x.dash&&!x.dashed&&dashWin(x,st)))gDash();}
-  if(role==='main')GP[e.pointerId]={role,x:e.clientX,u:G.ut};else if(isDual(songVis()))GP[e.pointerId]={role:'aux2',x:e.clientX,u:G.ut2};else{GP[e.pointerId]={role:'hold'};G.hold=1;gDash();}
+  if(role==='main')GP[e.pointerId]={role,x:e.clientX,u:G.ut};else if(isDual(songVis()))GP[e.pointerId]={role:'aux2',x:e.clientX,u:G.ut2};else{GP[e.pointerId]={role:'hold'};G.hold=1;if(!inHov())gDash();}
   if(!G.hintGone){G.hintGone=true;$('#hint').style.opacity=0;}},true);
 addEventListener('pointermove',e=>{const q=GP[e.pointerId];if(!q)return;e.stopImmediatePropagation();const w=Math.min(innerWidth,560),du=isDual(songVis());
   const px=w*.3/sensK();
   if(q.role==='main'){const lo=du?0:-1.1,v=q.u+(e.clientX-q.x)/px;G.ut=clamp(v,lo,1.1);if(v<lo||v>1.1){q.x=e.clientX;q.u=G.ut;}}
   else if(q.role==='aux2'){const v=q.u+(e.clientX-q.x)/px;G.ut2=clamp(v,-1.1,0);if(v<-1.1||v>0){q.x=e.clientX;q.u=G.ut2;}}},true);
+const inHov=()=>{const t=songVis();return !!(LVL&&LVL.G&&LVL.G.hov||[]).find(q=>t>=q.t0&&t<q.t1);};
 const gUp=e=>{const q=GP[e.pointerId];if(!q)return;if(q.role==='hold')G.hold=0;delete GP[e.pointerId];};addEventListener('pointerup',gUp,true);addEventListener('pointercancel',gUp,true);
 addEventListener('pointerdown',e=>{if(!G.on||G.paused||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,u:G.ut};flk={x:e.clientX,y:e.clientY,t:performance.now()};gst={x:e.clientX,y:e.clientY,t:performance.now()};if(!G.hintGone){G.hintGone=true;$('#hint').style.opacity=0;}});
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(flk&&LVL&&LVL.S.skate){const now=performance.now(),dy=e.clientY-flk.y,dx=e.clientX-flk.x,el=now-flk.t;if(el>230)flk={x:e.clientX,y:e.clientY,t:now};else if(el>=0&&Math.abs(dy)>34&&Math.abs(dy)>Math.abs(dx)*1.15){skFlick(dy<0?'up':'down');flk={x:e.clientX,y:e.clientY,t:now+140};}}if(gst&&LVL&&LVL.enemies.length){const dx=e.clientX-gst.x,dy=e.clientY-gst.y,el=performance.now()-gst.t;if(el>260){gst.x=e.clientX;gst.y=e.clientY;gst.t=performance.now();}else if(el>=0&&Math.hypot(dx,dy)>28){gesture(dx,-dy);gst.x=e.clientX;gst.y=e.clientY;gst.t=performance.now()+90;}}
   if(G.battle){drag.x=e.clientX;drag.u=G.ut;return;}const w=Math.min(innerWidth,560);G.ut=clamp(drag.u+(e.clientX-drag.x)/(w*.3/sensK()),-1.1,1.1);if(Math.abs(G.ut)>=1.1){drag.x=e.clientX;drag.u=G.ut;}});
 const endDrag=e=>{if(drag&&e.pointerId===drag.id)drag=null;};
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
-addEventListener('keydown',e=>{if(G.on&&LVL&&LVL.S.glass){if(e.key===' '){if(!e.repeat){G.hold=1;gDash();}e.preventDefault();return;}if(e.key==='a'||e.key==='A'){G.k2l=1;return;}if(e.key==='d'||e.key==='D'){G.k2r=1;return;}}if(G.on&&LVL&&LVL.S.skate&&!e.repeat){const km={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down'}[e.key];if(km){skFlick(km);e.preventDefault();return;}}if(G.on&&G.battle&&!e.repeat){const km={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',q:'upleft',e:'upright'}[e.key];if(km){tryKick(km);return;}}if(e.key==='ArrowLeft'||e.key==='a')G.keys.l=1;if(e.key==='ArrowRight'||e.key==='d')G.keys.r=1;if(e.key==='Escape'&&G.on)pause();if((e.key===' '||e.key==='g')&&G.on)activateGlow();});
+addEventListener('keydown',e=>{if(G.on&&LVL&&LVL.S.glass){if(e.key===' '){if(!e.repeat){G.hold=1;if(!inHov())gDash();}e.preventDefault();return;}if(e.key==='a'||e.key==='A'){G.k2l=1;return;}if(e.key==='d'||e.key==='D'){G.k2r=1;return;}}if(G.on&&LVL&&LVL.S.skate&&!e.repeat){const km={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down'}[e.key];if(km){skFlick(km);e.preventDefault();return;}}if(G.on&&G.battle&&!e.repeat){const km={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',q:'upleft',e:'upright'}[e.key];if(km){tryKick(km);return;}}if(e.key==='ArrowLeft'||e.key==='a')G.keys.l=1;if(e.key==='ArrowRight'||e.key==='d')G.keys.r=1;if(e.key==='Escape'&&G.on)pause();if((e.key===' '||e.key==='g')&&G.on)activateGlow();});
 addEventListener('keyup',e=>{if(e.key===' ')G.hold=0;if(e.key==='a'||e.key==='A')G.k2l=0;if(e.key==='d'||e.key==='D')G.k2r=0;if(e.key==='ArrowLeft'||e.key==='a')G.keys.l=0;if(e.key==='ArrowRight'||e.key==='d')G.keys.r=0;});
 function pause(){if(!G.on||G.paused||!ctx)return;G.paused=true;ctx.suspend().catch(()=>{});$('#pause').classList.remove('hide');}
 function resume(){if(!G.paused)return;G.paused=false;$('#pause').classList.add('hide');ctx.resume().catch(()=>{});}
@@ -2638,7 +2763,7 @@ function loop(){
   // kulan hoppar mellan landningarna
   const C_=LVL.C;let i=0;while(i<C_.length-1&&C_[i+1].t<=t)i++;
   const a=C_[i],b=C_[Math.min(i+1,C_.length-1)],tt=Math.max(t,-.5),f=b===a?0:clamp((tt-a.t)/(b.t-a.t),0,1),gap=(b.t-a.t)/E.beat,rolling=a.h.slide&&!a.end&&b.h===a.h,hop=rolling?0:4*(.55+.75*Math.min(2.5,gap))*f*(1-f)*(a.h&&a.h.flo?1.75:a.h&&a.h.jpad?(a.h.jpad===3?3.6:a.h.jpad===2?2.4:1.75):a.h&&a.h.dashed?1.5:1);if(a.h&&a.h.jpad&&!a.h.padFx&&t>=a.h.t&&G.on){a.h.padFx=1;if(ctx){sKling(ctx.currentTime+.005,.12,A.sfx,1.5);sKling(ctx.currentTime+.08,.1,A.sfx,2);}G.trailBoost=1;}
-  const dB=Math.max(0,distAt(tt));frameAt(dB,fB);
+  const dB=Math.max(0,distAt(tt)-(LVL.S.glass?hovLag(t):0));frameAt(dB,fB);
   const since=t-a.t,sq=since>=0&&since<.12?1-since/.12:0;
   const SKM=!!LVL.S.skate,skY=SKM?skaterUpdate(t,dt,a,b,f,rolling,demo):0;if(SKM){orient(skater,fB,uVis*LAT,skY);skater.scale.setScalar(1.12);}
   const isR=runner.visible,hopR=SKM?skY:isR?hop*(1+.3*clamp(t/LVL.endT,0,1)):hop;
@@ -2705,7 +2830,7 @@ function loop(){
   spG.attributes.position.needsUpdate=true;spG.attributes.color.needsUpdate=true;
   const ph=t/E.beat-Math.floor(t/E.beat);feverFx(t,dt,ph,fB);
   if(G.shake>0){G.shake=Math.max(0,G.shake-dt*1.6);cam.position.x+=(Math.random()-.5)*G.shake*.5;cam.position.y+=(Math.random()-.5)*G.shake*.5;}
-  showUpdate(t,dt,dB,demo);
+  showUpdate(t,dt,dB,demo);choiceUpdate(t,dB,demo);
   if(G.on){const key=G.combo+'|'+G.lives+'|'+G.mult;if(key!==lastHud){lastHud=key;hud();}const fv=fevOn(t);$('#meterIn').style.width=(fv?clamp((G.fevEnd-t)/(G.fevEnd-G.fevStart),0,1):G.meter)*100+'%';$('#meter').classList.toggle('fev',fv);}
   grade.uniforms.seed.value=(elapsed*60)%100;
   comp.render();
