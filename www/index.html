@@ -1509,6 +1509,36 @@ const ball=new THREE.Group(),spin=new THREE.Group();ball.add(spin);scene.add(bal
 const sphG=new THREE.SphereGeometry(BR,64,40);
 const RUNNER=BALLS.findIndex(b=>b.name==='Runner');
 function applyChar(){const sk=!!(LVL&&LVL.S.skate),r=(SET.ball===RUNNER||!!(LVL&&LVL.S.ninja))&&!sk;skater.visible=sk;runner.visible=r;ball.visible=!r&&!sk;RJ.band.visible=!!(LVL&&LVL.S.ninja);}
+// Normalmaps för kulorna i objektrymd: normalen roteras med kulan i skuggaren, så ljuset faller rätt hur den än rullar,
+// utan skarv eller nyp vid polerna. Halvflyttal gör att blanka kulor inte får ränder i speglingen.
+const NMW=768,NMH=384,BNM={};
+function fibPts(n){const o=[];for(let k=0;k<n;k++){const y=1-2*(k+.5)/n,r=Math.sqrt(1-y*y),a=k*2.399963;o.push([Math.cos(a)*r,y,Math.sin(a)*r]);}return o;}
+function ballRelief(i){const near=pts=>(x,y,z)=>{let a=-2,b=-2,k=0;for(let q=0;q<pts.length;q++){const p=pts[q],d=x*p[0]+y*p[1]+z*p[2];if(d>a){b=a;a=d;k=q;}else if(d>b)b=d;}return [Math.acos(Math.min(1,a)),Math.acos(Math.min(1,b)),k];};
+  const jit=(n,j,sd)=>{const r=rng(sd);return fibPts(n).map(p=>{const q=p.map(v=>v+(r()-.5)*j),l=Math.hypot(...q);return q.map(v=>v/l);});};
+  const groove=(d,w)=>-Math.exp(-(d*d)/(w*w)),wav=(x,y,z,f)=>Math.sin(x*f+1.7*Math.sin(y*f*.7+z*2.1))*Math.sin(y*f*.9+1.3*Math.sin(z*f*.8+x*1.9)+1)*Math.sin(z*f*1.1+x*2.3+2);
+  if(i===0){const c=Math.SQRT1_2;return (x,y,z)=>.03*(groove(x*c+z*c,.035)+groove(x*c-z*c,.035)+groove(Math.hypot(Math.abs(y)-.62),.035));}
+  if(i===1)return (x,y,z)=>.02*wav(x,y,z,5);
+  if(i===2)return (x,y,z)=>.012*wav(x,y,z,6)+.006*wav(z,x,y,13);
+  if(i===3){const N=near(jit(110,.1,3));return (x,y,z)=>{const q=N(x,y,z)[0];return .9*q*q;};}
+  if(i===4){const N=near(jit(34,.35,5));return (x,y,z)=>{const q=N(x+.05*wav(x,y,z,9),y,z),e=q[1]-q[0];return .075*Math.min(1,e/.16)+.02*wav(x,y,z,14);};}
+  if(i===5){const N=near(fibPts(150));return (x,y,z)=>{const q=N(x,y,z)[0]/.125;return q<1?-.022*(1-q*q)*(1-q*q)*1.6:0;};}
+  if(i===6)return (x,y,z)=>.022*Math.sin(y*15+2.4*Math.sin(x*3.1+1)+2.1*Math.sin(z*2.7));
+  if(i===7||i===8){const P=jit(i===7?46:26,i===7?0:.4,9),N=near(P);return (x,y,z)=>{const p=P[N(x,y,z)[2]],d=x*p[0]+y*p[1]+z*p[2];return (i===7?.75:.5)*(1/Math.max(.6,d)-1);};}
+  return null;}
+function ballNormal(i){if(BNM[i])return BNM[i];const f=ballRelief(i),W=NMW,H=NMH,h=new Float32Array(W*H),P=new Float32Array(W*H*3);
+  for(let r=0;r<H;r++){const th=Math.PI*(1-(r+.5)/H),st=Math.sin(th),y=Math.cos(th);for(let c=0;c<W;c++){const a=2*Math.PI*(c+.5)/W,x=-Math.cos(a)*st,z=Math.sin(a)*st,k=r*W+c;P[k*3]=x;P[k*3+1]=y;P[k*3+2]=z;h[k]=f(x,y,z);}}
+  const hf=ren.capabilities.isWebGL2,D=hf?new Uint16Array(W*H*4):new Uint8Array(W*H*4),pk=v=>hf?THREE.DataUtils.toHalfFloat(v*.5+.5):Math.round((v*.5+.5)*255),one=hf?THREE.DataUtils.toHalfFloat(1):255,dt=Math.PI/H;
+  const at=(r,c)=>{if(r<0){r=-1-r;c+=W/2;}else if(r>=H){r=2*H-1-r;c+=W/2;}return h[r*W+((c%W)+W)%W];};
+  for(let r=0;r<H;r++){const th=Math.PI*(1-(r+.5)/H),st=Math.sin(th),ct=Math.cos(th),n=Math.min(W/4,Math.max(1,Math.round(1/st)));for(let c=0;c<W;c++){const k=r*W+c,a=2*Math.PI*(c+.5)/W,sa=Math.sin(a),ca=Math.cos(a);
+    // lutning längs breddgrad och längdgrad, mätt med samma avstånd på ytan överallt
+    const ga=(at(r,c+n)-at(r,c-n))/(2*Math.sin(Math.min(1.5,n*2*Math.PI/W))*st),gt=(at(r-1,c)-at(r+1,c))/(2*dt);
+    let x=P[k*3]-ga*sa-gt*(-ca*ct),y=P[k*3+1]-gt*(-st),z=P[k*3+2]-ga*ca-gt*(sa*ct);const l=Math.hypot(x,y,z);D[k*4]=pk(x/l);D[k*4+1]=pk(y/l);D[k*4+2]=pk(z/l);D[k*4+3]=one;}}
+  const t=new THREE.DataTexture(D,W,H,THREE.RGBAFormat,hf?THREE.HalfFloatType:THREE.UnsignedByteType);t.wrapS=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=hf?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.generateMipmaps=!!hf;t.anisotropy=4;t.needsUpdate=true;
+  let em=null;if(i===4){const E=new Uint8Array(W*H*4);for(let k=0;k<W*H;k++){const v=Math.pow(clamp(1-h[k]/.06,0,1),1.4),q=Math.round(30+225*v);E[k*4]=E[k*4+1]=E[k*4+2]=q;E[k*4+3]=255;}em=new THREE.DataTexture(E,W,H,THREE.RGBAFormat);em.wrapS=THREE.RepeatWrapping;em.magFilter=em.minFilter=THREE.LinearFilter;em.needsUpdate=true;}
+  return BNM[i]={t,em};}
+function ballSurface(i){const o=spin.children.find(o=>o.geometry===sphG);if(!o)return;const q=ballNormal(i),m=o.material;m.normalMap=q.t;m.normalMapType=THREE.ObjectSpaceNormalMap;if(q.em){m.emissiveMap=q.em;m.emissiveIntensity=2;}}
+// miljöljus under vattnet: ljust uppifrån, mörkblått nedåt, så att kulan och glaset inte speglar solnedgången
+let DENV=null;function diveEnv(){if(DENV)return DENV;const g=new THREE.SphereGeometry(20,32,24),c=[],P=g.attributes.position;for(let k=0;k<P.count;k++){const y=P.getY(k)/20,u=Math.max(0,y),b=Math.pow(u,5)*2;c.push(.01+.05*u+b*.55,.09+.3*Math.max(0,y+.35)+b,.17+.42*Math.max(0,y+.45)+b*1.05);}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));const sc=new THREE.Scene(),m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide});sc.add(new THREE.Mesh(g,m));DENV=pm.fromScene(sc,0,.1,100).texture;g.dispose();m.dispose();return DENV;}
 function setBall(i){while(spin.children.length)spin.remove(spin.children[0]);applyChar();setTimeout(syncBall2,0);if(i===RUNNER)return;
   const seam=(c,r,m)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(BR*1.0,r||.012,8,80),m||new THREE.MeshStandardMaterial({color:c,metalness:1,roughness:.4}));t.rotation.set(.9,.4,0);spin.add(t);};
   if(i===0){spin.add(new THREE.Mesh(sphG,new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:.03,envMapIntensity:1.6})));seam(col(.15,.08,.12));}
@@ -1523,7 +1553,7 @@ function setBall(i){while(spin.children.length)spin.remove(spin.children[0]);app
   else if(i===7){spin.add(new THREE.Mesh(sphG,new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0,clearcoat:1,transparent:true,opacity:.35,envMapIntensity:2.6,depthWrite:false})));
     [[1,.3,.8],[1,.85,.3],[.3,1,.6],[.3,.7,1],[.7,.3,1]].forEach((c,k)=>{const t2=new THREE.Mesh(new THREE.TorusGeometry(BR*.62,.035,8,48),new THREE.MeshBasicMaterial({color:col(c[0]*2,c[1]*2,c[2]*2)}));t2.rotation.set(k*.63,k*1.1,0);spin.add(t2);});}
   else{spin.add(new THREE.Mesh(sphG,new THREE.MeshStandardMaterial({color:col(.03,.02,.025),metalness:1,roughness:.12,envMapIntensity:1.2})));seam(0,.03,new THREE.MeshBasicMaterial({color:col(3,.2,.25)}));}
-  spin.children.forEach(o=>o.renderOrder=3);}
+  ballSurface(i);spin.children.forEach(o=>o.renderOrder=3);}
 if(SET.ballV!==2){if(SET.ball===4)SET.ball=RUNNER;SET.ballV=2;}
 const TRAILS=[{name:'Neon',a:[1,.1,.55],b:[.7,.15,1],css:'linear-gradient(90deg,#b026ff,#ff1a8c)'},{name:'Ice',need:5,a:[.35,.9,1.3],b:[.5,.45,1.2],css:'linear-gradient(90deg,#7a73ff,#5ae6ff)'},
  {name:'Fire',need:12,a:[1.3,.5,.05],b:[1,.08,.05],css:'linear-gradient(90deg,#ff1a0d,#ff8a0d)'},{name:'Emerald',need:20,a:[.2,1.3,.5],b:[.1,.55,.9],css:'linear-gradient(90deg,#1a8ce6,#33ff80)'},
@@ -2349,7 +2379,7 @@ function showUpdate(t,dt,dB,demo){const S=SHOW;
   // dyk: havet stiger över kameran, sedan blått djup
   const dv=inDive(t),un=dv>=1;S.dive=dv;if(S.dv){water.position.y=SEA+(cam.position.y+3-SEA)*Math.min(1,dv*1.02);
     if(un!==S.un){S.un=un;water.visible=sky.visible=far.visible=palmGrp.visible=propGrp.visible=!un;if(LVL.scn)LVL.scn.visible=!un;scene.background=un?DIVEC:null;scene.fog.density=un?.0165:WD.fog;if(un)scene.fog.color.copy(DIVEC);else curDusk=-1;if(G.on||G.over){flashNow();if(ctx&&!G.crashing)sCrash(ctx.currentTime+.01,.16);}}
-    if(un)scene.fog.color.copy(DIVEC);}
+    if(un){scene.fog.color.copy(DIVEC);scene.environment=diveEnv();sunL.position.set(12,100,-20);sunL.color.setRGB(.55,.95,1);sunL.intensity=.8;}else if(S.wasUn)sunL.color.fromArray(WD.sunC);S.wasUn=un;}
   // guldrusch: hemligt rum om man vågat guldvägen hela vägen
   const gk=G.goldT!=null&&G.on?envl(t,G.goldT,G.goldT+E.bar*2,E.beat*.5,E.beat):0;S.gold=gk;
   if(gk>0){M.top.emissive.setRGB(1,.72,.2);M.top.emissiveIntensity=.55+gk*1.1;M.rail.emissive.setRGB(1,.6,.1);M.rail.emissiveIntensity=gk*1.6;}
@@ -2490,7 +2520,7 @@ function disposeHop(h){const o=h.o;if(o){if(o.parent)o.parent.remove(o);o.traver
 const disposeGrp=g=>g.traverse(q=>{if(q.geometry&&!q.geometry.userData.keep&&!SHAREDG.has(q.geometry))q.geometry.dispose();});
 function buildLevel(S){G.qHold=4;if(ES)for(const c of ES.chunks){scene.remove(c.grp);disposeGrp(c.grp);}TM=null;ES=null;
   if(LVL){scene.remove(LVL.grp);LVL.grp.traverse(o=>{if(o.geometry&&!o.geometry.userData.keep)o.geometry.dispose();if(o.material&&o.material.userData&&o.material.userData.tmp)o.material.dispose();});}
-  {water.position.y=SEA;water.visible=sky.visible=far.visible=palmGrp.visible=propGrp.visible=true;scene.background=null;SHOW.un=false;SHOW.dv=SHOW.st=SHOW.gi=null;G.goldT=null;}
+  {water.position.y=SEA;water.visible=sky.visible=far.visible=palmGrp.visible=propGrp.visible=true;scene.background=null;if(SHOW.wasUn){SHOW.wasUn=false;sunL.color.fromArray(WD.sunC);scene.fog.density=WD.fog;curDusk=-1;}SHOW.un=false;SHOW.dv=SHOW.st=SHOW.gi=null;G.goldT=null;}
   const WL=evOf(S).filter(e=>e.k==='world');envTrim([S.w||'sunset',...WL.map(e=>e.a)]);for(const e of WL)if(!ENVC.has(e.a))applyWorld(e.a);
   applyWorld(S.w||'sunset');E.beat=60/S.bpm;E.step=E.beat/4;E.bar=E.beat*4;
   TR=makeTrack(S);const grp=new THREE.Group(),r=rng(1000+(S.endless?500+S.stage*131:SONGS.indexOf(S)*77));
@@ -2513,7 +2543,7 @@ function buildLevel(S){G.qHold=4;if(ES)for(const c of ES.chunks){scene.remove(c.
 /* ---------- spelet ---------- */
 const G={pstreak:0,mult:1,punch:0,light:1,trailBoost:0,night:0,meter:0,fevStart:null,fevEnd:null,fevVis:0,lastFevBeat:-1,shake:0,on:false,over:false,paused:false,hi:0,u:0,ut:0,combo:0,best:0,hits:0,perf:0,miss:0,lives:5,L:1,score:0,bot:false,keys:{l:0,r:0}};
 window.__aglow={get GLEVELS(){return GLEVELS;},get dbg(){return {M,sunL,hemi,bloom};},get uv(){return [uVis,uVis2];},get ES(){return ES;},get TM(){return TM;},SK,SONGS,BOSS,get WD(){return WD;},activateGlow,G,E,scene,ren,pm,skyMat,get LVL(){return LVL;},get ctx(){return ctx;},get dpr(){return DPR;}};
-window.__aglow.T={setDPR:v=>{DPR=v;resize();},SET,start:m=>start(m),gprog:()=>GPROG,glassSong:i=>glassSong(i),chalSong:i=>chalSong(i),get CLEVELS(){return CLEVELS;},buildLevel:S=>buildLevel(S),uAt:(h,t)=>uAt(h,t),setPS:x=>{PLAY_S=x;},get LVL(){return LVL;},get E(){return E;}};
+window.__aglow.T={spin,setBall,diveEnv,setDPR:v=>{DPR=v;resize();},SET,start:m=>start(m),gprog:()=>GPROG,glassSong:i=>glassSong(i),chalSong:i=>chalSong(i),get CLEVELS(){return CLEVELS;},buildLevel:S=>buildLevel(S),uAt:(h,t)=>uAt(h,t),setPS:x=>{PLAY_S=x;},get LVL(){return LVL;},get E(){return E;}};
 let nowVis=0,demoT0=performance.now()/1000;
 const WORDS=[['HU!','u','h'],['HA!','a','h'],['HEJ!','e','h']],WCOL=['#ff4fae','#b27aff','#ff5a5a'];
 function judgeUpTo(st){const H=LVL.hops;while(G.hi<H.length&&H[G.hi].t<=st){land(H[G.hi]);G.hi++;}}
